@@ -3,28 +3,38 @@
 import {
   Check,
   CheckCircle2,
+  Clock,
   Copy,
   Download,
   ExternalLink,
   FileImage,
   History,
+  ImagePlus,
   Loader2,
+  MessageCircle,
   Phone,
   QrCode,
+  RefreshCw,
   Search,
   ShieldCheck,
-  Smartphone,
   Sparkles,
+  Trash2,
+  Upload,
   Wand2,
   X,
+  XCircle,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import QRCode from "qrcode";
-import { useEffect, useState } from "react";
+import { type ChangeEvent, useEffect, useRef, useState } from "react";
+import { buildWhatsappNotifyUrl, YAPE_CONFIG } from "@/lib/yapeConfig";
 import {
+  compressImageFileToDataUrl,
+  fetchGiftCloudOrLocal,
   type GiftData,
   getLastCreatedGiftFromStorage,
+  isGiftApproved,
   normalizePhoneDigits,
   recoverGiftsByPhoneAndRecipient,
   saveGiftCloudOrLocal,
@@ -40,11 +50,7 @@ interface PaymentModalProps {
   onStartEditing?: () => void;
 }
 
-type PaymentMethod = "yape" | "plin";
 type LocalHostChoice = "wifi" | "tailscale";
-
-const TEST_PHONE = "938 985 009";
-const TEST_PHONE_RAW = "938985009";
 
 const WIFI_LOCAL_ORIGIN = "http://192.168.100.20:3000";
 const TAILSCALE_ORIGIN = "http://100.92.45.3:3000";
@@ -58,12 +64,17 @@ export default function PaymentModal({
   onStartEditing,
 }: PaymentModalProps) {
   const [modalTab, setModalTab] = useState<"pay" | "recover">(initialMode);
-  const [method, setMethod] = useState<PaymentMethod>("yape");
   const [buyerPhone, setBuyerPhone] = useState("");
   const [phoneError, setPhoneError] = useState("");
+  const [receiptDataUrl, setReceiptDataUrl] = useState<string | null>(null);
+  const [receiptFileName, setReceiptFileName] = useState<string | null>(null);
+  const [receiptError, setReceiptError] = useState("");
+  const [yapeQrLoadError, setYapeQrLoadError] = useState(false);
+
   const [copiedPhone, setCopiedPhone] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [isConfirming, setIsConfirming] = useState(false);
+  const [isCheckingStatus, setIsCheckingStatus] = useState(false);
   const [confirmedGift, setConfirmedGift] = useState<GiftData | null>(null);
   const [savedInCloud, setSavedInCloud] = useState(false);
   const [realQrDataUrl, setRealQrDataUrl] = useState<string | null>(null);
@@ -78,11 +89,20 @@ export default function PaymentModal({
   const [recoveredList, setRecoveredList] = useState<GiftData[]>([]);
   const [recoverError, setRecoverError] = useState("");
 
+  const receiptInputRef = useRef<HTMLInputElement>(null);
+
   useEffect(() => {
     if (isOpen) {
       setModalTab(initialMode);
-      setLastLocalGift(getLastCreatedGiftFromStorage());
+      const localCached = getLastCreatedGiftFromStorage();
+      setLastLocalGift(localCached);
       setRecoverError("");
+      // Sync latest approval status for cached local gift if present
+      if (localCached?.slug) {
+        fetchGiftCloudOrLocal(localCached.slug).then((fresh) => {
+          if (fresh) setLastLocalGift(fresh);
+        });
+      }
     }
   }, [isOpen, initialMode]);
 
@@ -94,8 +114,30 @@ export default function PaymentModal({
   }, []);
 
   const confirmedSlug = confirmedGift?.slug || null;
+  const confirmedApproved = isGiftApproved(confirmedGift);
   const displayGift = confirmedGift || gift;
   const sharePath = confirmedSlug ? `/d/${confirmedSlug}` : "";
+
+  // Auto-poll Supabase every 5 seconds while waiting for admin approval of Yape receipt
+  useEffect(() => {
+    if (!isOpen || !confirmedGift?.slug) return;
+    if (confirmedGift.paymentStatus !== "pending") return;
+
+    let active = true;
+    const checkApproval = async () => {
+      const fresh = await fetchGiftCloudOrLocal(confirmedGift.slug);
+      if (active && fresh && fresh.paymentStatus !== "pending") {
+        setConfirmedGift(fresh);
+        setLastLocalGift(fresh);
+      }
+    };
+
+    const intervalId = window.setInterval(checkApproval, 5000);
+    return () => {
+      active = false;
+      window.clearInterval(intervalId);
+    };
+  }, [isOpen, confirmedGift?.slug, confirmedGift?.paymentStatus]);
 
   const getScannableFullUrl = () => {
     if (!confirmedSlug || typeof window === "undefined") return "";
@@ -108,9 +150,9 @@ export default function PaymentModal({
     return `${window.location.origin}${sharePath}`;
   };
 
-  // Generate 100% REAL scannable QR code whenever confirmedSlug or hostChoice changes
+  // Generate 100% REAL scannable QR code ONLY when payment is approved
   useEffect(() => {
-    if (!confirmedSlug || typeof window === "undefined") {
+    if (!confirmedSlug || !confirmedApproved || typeof window === "undefined") {
       setRealQrDataUrl(null);
       return;
     }
@@ -131,7 +173,7 @@ export default function PaymentModal({
     })
       .then((url) => setRealQrDataUrl(url))
       .catch(() => setRealQrDataUrl(null));
-  }, [confirmedSlug, hostChoice]);
+  }, [confirmedSlug, confirmedApproved, hostChoice]);
 
   if (!isOpen) return null;
 
@@ -139,11 +181,32 @@ export default function PaymentModal({
 
   const handleCopyPhone = async () => {
     try {
-      await navigator.clipboard.writeText(TEST_PHONE_RAW);
+      await navigator.clipboard.writeText(YAPE_CONFIG.phoneRaw);
       setCopiedPhone(true);
       setTimeout(() => setCopiedPhone(false), 2000);
     } catch {
       // Ignore clipboard permission errors
+    }
+  };
+
+  const handleReceiptFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setReceiptError("");
+    setReceiptFileName(file.name);
+    try {
+      const compressed = await compressImageFileToDataUrl(file, 1100, 0.82);
+      setReceiptDataUrl(compressed);
+    } catch {
+      setReceiptError("No pudimos leer la imagen. Intenta con otra captura.");
+    }
+  };
+
+  const handleRemoveReceipt = () => {
+    setReceiptDataUrl(null);
+    setReceiptFileName(null);
+    if (receiptInputRef.current) {
+      receiptInputRef.current.value = "";
     }
   };
 
@@ -164,26 +227,68 @@ export default function PaymentModal({
   };
 
   const handleConfirmPayment = async () => {
+    let hasError = false;
+    if (!receiptDataUrl) {
+      setReceiptError(
+        "Sube la captura de pantalla de tu Yapeo para poder verificar el pago.",
+      );
+      hasError = true;
+    } else {
+      setReceiptError("");
+    }
+
     const cleanBuyerDigits = normalizePhoneDigits(buyerPhone);
     if (cleanBuyerDigits.length < 6) {
       setPhoneError(
-        "Ingresa tu número de celular (mínimo 6 dígitos) para poder recuperar tu QR.",
+        "Ingresa tu número de celular (mínimo 6 dígitos) para avisarte y recuperar tu QR.",
       );
-      return;
+      hasError = true;
+    } else {
+      setPhoneError("");
     }
-    setPhoneError("");
+
+    if (hasError) return;
+
     setIsConfirming(true);
     const finalSlug = buildSlug();
     const newGift: GiftData = {
       ...gift,
       slug: finalSlug,
       buyerPhone: cleanBuyerDigits,
+      isPaid: false,
+      paymentStatus: "pending",
+      paymentAmount: THEMES[gift.theme].pricePen,
     };
-    const { savedToCloud } = await saveGiftCloudOrLocal(newGift);
+    const { savedToCloud, finalGift } = await saveGiftCloudOrLocal(
+      newGift,
+      receiptDataUrl,
+    );
     setSavedInCloud(savedToCloud);
-    setLastLocalGift(newGift);
+    setLastLocalGift(finalGift);
     setIsConfirming(false);
-    setConfirmedGift(newGift);
+    setConfirmedGift(finalGift);
+  };
+
+  const handleManualStatusCheck = async () => {
+    if (!confirmedGift?.slug) return;
+    setIsCheckingStatus(true);
+    const fresh = await fetchGiftCloudOrLocal(confirmedGift.slug);
+    if (fresh) {
+      setConfirmedGift(fresh);
+      setLastLocalGift(fresh);
+    }
+    setIsCheckingStatus(false);
+  };
+
+  const handleOpenLocalCachedGift = async () => {
+    if (!lastLocalGift) return;
+    setIsRecovering(true);
+    const fresh = await fetchGiftCloudOrLocal(lastLocalGift.slug);
+    const resolved = fresh || lastLocalGift;
+    setSavedInCloud(Boolean(fresh));
+    setLastLocalGift(resolved);
+    setConfirmedGift(resolved);
+    setIsRecovering(false);
   };
 
   const handleRecoverSearch = async () => {
@@ -462,9 +567,12 @@ export default function PaymentModal({
   const handleResetAndClose = () => {
     setConfirmedGift(null);
     setIsConfirming(false);
+    setIsCheckingStatus(false);
     setRealQrDataUrl(null);
     setRecoveredList([]);
     setRecoverError("");
+    setReceiptError("");
+    setPhoneError("");
     onClose();
   };
 
@@ -588,88 +696,66 @@ export default function PaymentModal({
                 <>
                   {/* Header */}
                   <div className="space-y-1">
-                    <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-[11px] font-semibold">
-                      <ShieldCheck className="w-3.5 h-3.5" />
-                      <span>Activación Instantánea • Pago Simulado</span>
+                    <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#742384]/25 border border-purple-500/40 text-purple-200 text-[11px] font-semibold">
+                      <ShieldCheck className="w-3.5 h-3.5 text-purple-300" />
+                      <span>Pago Directo con Yape • Verificación Segura</span>
                     </div>
                     <h2
                       id="payment-modal-title"
                       className="text-xl font-bold text-zinc-50"
                     >
-                      Activa tu Detalle QR
+                      Paga con Yape y activa tu QR
                     </h2>
                     <p className="text-xs text-zinc-400">
                       Temática{" "}
                       <strong className="text-zinc-200">
                         {themeMeta.emoji} {themeMeta.name}
                       </strong>{" "}
-                      • Acceso ilimitado + música + contador
+                      • Acceso ilimitado + música + tarjeta HD
                     </p>
                   </div>
 
-                  {/* Yape / Plin Tabs */}
-                  <div className="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-zinc-950 border border-zinc-800">
-                    <button
-                      type="button"
-                      onClick={() => setMethod("yape")}
-                      className={`py-2.5 px-4 rounded-xl text-sm font-bold transition-all cursor-pointer ${
-                        method === "yape"
-                          ? "bg-[#742384] text-white shadow-lg shadow-[#742384]/30"
-                          : "text-zinc-400 hover:text-zinc-200"
-                      }`}
-                    >
-                      💜 Pagar con Yape
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setMethod("plin")}
-                      className={`py-2.5 px-4 rounded-xl text-sm font-bold transition-all cursor-pointer ${
-                        method === "plin"
-                          ? "bg-[#00A8C6] text-zinc-950 shadow-lg shadow-[#00A8C6]/30"
-                          : "text-zinc-400 hover:text-zinc-200"
-                      }`}
-                    >
-                      🩵 Pagar con Plin
-                    </button>
-                  </div>
-
-                  {/* Payment Card Info */}
-                  <div
-                    className={`rounded-2xl p-4 border transition-colors ${
-                      method === "yape"
-                        ? "bg-[#742384]/15 border-[#742384]/40"
-                        : "bg-[#00A8C6]/15 border-[#00A8C6]/40"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between mb-3">
-                      <span className="text-xs text-zinc-300">
-                        Total a transferir
+                  {/* Yape Official Payment Box (Real QR Image + Number + Holder) */}
+                  <div className="rounded-2xl p-4 border bg-[#742384]/15 border-[#a855f7]/40 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-bold text-purple-200">
+                        <span className="w-2 h-2 rounded-full bg-[#00d2b4]" />
+                        <span>Paso 1: Yapea el monto exacto</span>
                       </span>
                       <span className="text-2xl font-black text-white">
                         {themeMeta.pricePen}
                       </span>
                     </div>
 
-                    {/* Simulated Merchant QR + Phone Details */}
-                    <div className="flex items-center gap-4 bg-zinc-950/80 rounded-xl p-3 border border-zinc-800">
-                      <div className="w-20 h-20 rounded-lg bg-white p-1.5 shrink-0 flex items-center justify-center">
-                        <SimulatedQrSvg
-                          accent={method === "yape" ? "#742384" : "#008ba3"}
-                        />
+                    <div className="flex flex-col sm:flex-row items-center gap-3.5 bg-zinc-950/90 rounded-xl p-3 border border-purple-500/25">
+                      <div className="w-32 h-32 rounded-xl bg-[#742384] shrink-0 flex items-center justify-center overflow-hidden shadow-lg shadow-purple-950/50 border border-purple-400/30">
+                        {!yapeQrLoadError ? (
+                          /* biome-ignore lint/performance/noImgElement: Direct public/yape-qr.webp official Yape QR */
+                          <img
+                            src={YAPE_CONFIG.qrImagePath}
+                            alt="Código QR oficial de Yape"
+                            onError={() => setYapeQrLoadError(true)}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <div className="w-full h-full bg-white p-2">
+                            <SimulatedQrSvg accent="#742384" />
+                          </div>
+                        )}
                       </div>
 
-                      <div className="min-w-0 flex-1 space-y-1.5">
-                        <p className="text-[11px] uppercase tracking-wider text-zinc-400 font-semibold">
-                          Número de prueba ({method.toUpperCase()})
+                      <div className="min-w-0 flex-1 w-full space-y-1.5 text-center sm:text-left">
+                        <p className="text-[10px] uppercase tracking-wider text-purple-300 font-bold">
+                          Escanea el QR o yapea al número
                         </p>
-                        <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center justify-center sm:justify-between gap-2">
                           <span className="font-mono text-base font-bold text-zinc-50 tracking-wider">
-                            {TEST_PHONE}
+                            {YAPE_CONFIG.phoneDisplay}
                           </span>
                           <button
                             type="button"
                             onClick={handleCopyPhone}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-zinc-200 transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#742384]/40 hover:bg-[#742384]/60 border border-purple-500/40 text-xs font-semibold text-purple-100 transition-colors cursor-pointer"
                           >
                             {copiedPhone ? (
                               <>
@@ -686,15 +772,86 @@ export default function PaymentModal({
                         </div>
                         <p className="text-[11px] text-zinc-400 truncate">
                           Titular:{" "}
-                          <span className="text-zinc-200">
-                            DetallesQR Studio
+                          <span className="text-zinc-100 font-semibold">
+                            {YAPE_CONFIG.holderName}
                           </span>
                         </p>
                       </div>
                     </div>
                   </div>
 
-                  {/* Buyer Phone Input (Unique Recovery Key!) */}
+                  {/* Step 2: Mandatory Yape Receipt Upload */}
+                  <div className="space-y-2 rounded-2xl bg-zinc-950/90 border border-zinc-800 p-3.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-zinc-200 flex items-center gap-1.5">
+                        <Upload className="w-3.5 h-3.5 text-purple-400" />
+                        <span>Paso 2: Sube la captura de tu Yapeo</span>
+                      </span>
+                      <span className="text-[10px] font-bold text-amber-300 bg-amber-400/10 border border-amber-400/30 px-2 py-0.5 rounded-full">
+                        Obligatorio
+                      </span>
+                    </div>
+
+                    <input
+                      ref={receiptInputRef}
+                      type="file"
+                      accept="image/*"
+                      onChange={handleReceiptFileChange}
+                      className="hidden"
+                    />
+
+                    {receiptDataUrl ? (
+                      <div className="flex items-center gap-3 rounded-xl bg-zinc-900 border border-emerald-500/40 p-2.5">
+                        <div className="w-12 h-14 rounded-lg overflow-hidden bg-zinc-950 border border-zinc-800 shrink-0">
+                          {/* biome-ignore lint/performance/noImgElement: Local compressed dataURL preview */}
+                          <img
+                            src={receiptDataUrl}
+                            alt="Captura de Yape"
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-xs font-bold text-emerald-400 flex items-center gap-1">
+                            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                            <span>Comprobante cargado</span>
+                          </p>
+                          <p className="text-[11px] text-zinc-400 truncate">
+                            {receiptFileName || "captura-yape.jpg"}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={handleRemoveReceipt}
+                          className="p-2 rounded-lg bg-zinc-800 hover:bg-rose-500/20 text-zinc-400 hover:text-rose-300 transition-colors cursor-pointer"
+                          title="Quitar captura"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => receiptInputRef.current?.click()}
+                        className="w-full rounded-xl border-2 border-dashed border-purple-500/35 hover:border-purple-400/70 bg-purple-500/5 hover:bg-purple-500/10 py-4 px-3 flex flex-col items-center justify-center gap-1.5 text-center transition-all cursor-pointer"
+                      >
+                        <ImagePlus className="w-6 h-6 text-purple-300" />
+                        <span className="text-xs font-bold text-zinc-200">
+                          Toca aquí para subir tu captura de Yape
+                        </span>
+                        <span className="text-[10px] text-zinc-500">
+                          PNG o JPG donde se vea el monto y la operación
+                        </span>
+                      </button>
+                    )}
+
+                    {receiptError && (
+                      <p className="text-[11px] text-rose-400 font-medium">
+                        ⚠️ {receiptError}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Step 3: Buyer Phone Input (Unique Recovery Key + WhatsApp) */}
                   <div className="space-y-1.5 rounded-2xl bg-zinc-950/90 border border-zinc-800 p-3.5">
                     <label
                       htmlFor="buyerPhoneInput"
@@ -702,8 +859,8 @@ export default function PaymentModal({
                     >
                       <Phone className="w-3.5 h-3.5 text-emerald-400" />
                       <span>
-                        Tu número de celular (Para recuperar tu QR cuando
-                        quieras)
+                        Paso 3: Tu número de celular (Para avisarte y recuperar
+                        tu QR)
                       </span>
                     </label>
                     <input
@@ -716,7 +873,7 @@ export default function PaymentModal({
                         if (phoneError) setPhoneError("");
                       }}
                       placeholder="Ej. 987 654 321"
-                      className="w-full rounded-xl bg-zinc-900 border border-zinc-800 px-3.5 py-2.5 text-sm font-mono text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:ring-2 focus:ring-emerald-400/50 transition-all"
+                      className="w-full rounded-xl bg-zinc-900 border border-zinc-800 px-3.5 py-2.5 text-sm font-mono text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:ring-2 focus:ring-purple-400/50 transition-all"
                     />
                     {phoneError ? (
                       <p className="text-[11px] text-rose-400 font-medium">
@@ -724,28 +881,30 @@ export default function PaymentModal({
                       </p>
                     ) : (
                       <p className="text-[11px] text-zinc-500">
-                        Si cierras esta ventana por error, con tu celular y el
-                        nombre de tu pareja podrás volver a descargar tu QR.
+                        Con tu celular y el nombre de tu pareja podrás descargar
+                        tu QR apenas aprobemos tu Yapeo.
                       </p>
                     )}
                   </div>
 
-                  {/* Confirm Simulated Payment CTA */}
+                  {/* Submit Receipt CTA */}
                   <button
                     type="button"
                     disabled={isConfirming}
                     onClick={handleConfirmPayment}
-                    className="w-full py-3.5 px-5 rounded-2xl font-bold text-sm bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-zinc-950 shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2 transition-all disabled:opacity-60 cursor-pointer"
+                    className="w-full py-3.5 px-5 rounded-2xl font-bold text-sm bg-gradient-to-r from-[#742384] via-purple-600 to-fuchsia-600 hover:brightness-110 text-white shadow-lg shadow-purple-900/40 flex items-center justify-center gap-2 transition-all disabled:opacity-60 cursor-pointer"
                   >
                     {isConfirming ? (
                       <>
                         <Loader2 className="w-4 h-4 animate-spin" />
-                        <span>Guardando y generando QR real...</span>
+                        <span>
+                          Subiendo comprobante y registrando pedido...
+                        </span>
                       </>
                     ) : (
                       <>
-                        <Smartphone className="w-4 h-4" />
-                        <span>Ya realicé el pago • Confirmar</span>
+                        <ShieldCheck className="w-4 h-4" />
+                        <span>Enviar Comprobante • Solicitar Activación</span>
                       </>
                     )}
                   </button>
@@ -788,13 +947,12 @@ export default function PaymentModal({
                       </div>
                       <button
                         type="button"
-                        onClick={() => {
-                          setSavedInCloud(true);
-                          setConfirmedGift(lastLocalGift);
-                        }}
+                        onClick={handleOpenLocalCachedGift}
                         className="shrink-0 px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-xs transition-colors cursor-pointer"
                       >
-                        Ver mi QR
+                        {isGiftApproved(lastLocalGift)
+                          ? "Ver mi QR"
+                          : "Ver estado"}
                       </button>
                     </div>
                   </div>
@@ -885,6 +1043,21 @@ export default function PaymentModal({
                             <p className="text-[10px] font-mono text-zinc-400 truncate">
                               /d/{item.slug}
                             </p>
+                            <span
+                              className={`inline-block mt-0.5 text-[10px] font-bold ${
+                                isGiftApproved(item)
+                                  ? "text-emerald-400"
+                                  : item.paymentStatus === "rejected"
+                                    ? "text-rose-400"
+                                    : "text-amber-300"
+                              }`}
+                            >
+                              {isGiftApproved(item)
+                                ? "✅ Aprobado • QR listo"
+                                : item.paymentStatus === "rejected"
+                                  ? "❌ Pago no verificado"
+                                  : "⏳ Pendiente de aprobación"}
+                            </span>
                           </div>
                           <button
                             type="button"
@@ -894,7 +1067,7 @@ export default function PaymentModal({
                             }}
                             className="px-3 py-1.5 rounded-lg bg-emerald-500 text-zinc-950 font-bold text-[11px] shrink-0 cursor-pointer"
                           >
-                            Abrir QR
+                            {isGiftApproved(item) ? "Abrir QR" : "Ver estado"}
                           </button>
                         </div>
                       ))}
@@ -904,8 +1077,163 @@ export default function PaymentModal({
               </div>
             )}
           </div>
+        ) : !confirmedApproved ? (
+          confirmedGift?.paymentStatus === "rejected" ? (
+            /* Rejected Payment State */
+            <div className="p-6 text-center space-y-4 animate-in zoom-in-95 duration-300">
+              <div className="mx-auto w-14 h-14 rounded-2xl bg-rose-500/15 border border-rose-500/35 flex items-center justify-center text-rose-400">
+                <XCircle className="w-8 h-8" />
+              </div>
+
+              <div className="space-y-1.5">
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-rose-500/15 border border-rose-500/35 text-rose-300 text-[11px] font-bold">
+                  Pago no verificado
+                </span>
+                <h2 className="text-xl font-bold text-white">
+                  No pudimos validar tu comprobante
+                </h2>
+                <p className="text-xs text-zinc-400 leading-relaxed">
+                  Tu pedido{" "}
+                  <span className="font-mono text-zinc-200">
+                    /d/{confirmedSlug}
+                  </span>{" "}
+                  fue marcado como no verificado. Si ya realizaste el Yapeo,
+                  escríbenos por WhatsApp para ayudarte de inmediato.
+                </p>
+              </div>
+
+              <div className="space-y-2.5 pt-1">
+                <a
+                  href={buildWhatsappNotifyUrl({
+                    slug: confirmedSlug,
+                    senderName: displayGift.senderName,
+                    recipientName: displayGift.recipientName,
+                    themeName: themeMeta.name,
+                    pricePen: displayGift.paymentAmount || themeMeta.pricePen,
+                    buyerPhone: displayGift.buyerPhone || buyerPhone,
+                  })}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="w-full py-3 px-4 rounded-xl font-bold text-xs bg-emerald-500 hover:bg-emerald-400 text-zinc-950 flex items-center justify-center gap-2 shadow-lg transition-all"
+                >
+                  <MessageCircle className="w-4 h-4" />
+                  <span>Escribir por WhatsApp (Soporte)</span>
+                </a>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setConfirmedGift(null);
+                    setModalTab("pay");
+                  }}
+                  className="w-full py-2.5 px-4 rounded-xl font-semibold text-xs bg-zinc-800 hover:bg-zinc-700 text-zinc-200 transition-colors cursor-pointer"
+                >
+                  Subir comprobante nuevamente
+                </button>
+              </div>
+            </div>
+          ) : (
+            /* Pending Approval State (Waiting for Admin to approve Yape receipt) */
+            <div className="p-6 text-center space-y-4 animate-in zoom-in-95 duration-300">
+              <div className="mx-auto w-14 h-14 rounded-2xl bg-amber-500/15 border border-amber-500/40 flex items-center justify-center text-amber-300 shadow-lg shadow-amber-500/10">
+                <Clock className="w-7 h-7 animate-pulse" />
+              </div>
+
+              <div className="space-y-1.5">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/35 text-amber-300 text-[11px] font-bold">
+                  <Loader2 className="w-3 h-3 animate-spin" />
+                  <span>Verificando tu Yapeo...</span>
+                </span>
+                <h2 className="text-xl font-bold text-white">
+                  ¡Comprobante recibido!
+                </h2>
+                <p className="text-xs text-zinc-400 leading-relaxed">
+                  Estamos revisando tu pago de{" "}
+                  <strong className="text-zinc-200">
+                    {displayGift.paymentAmount || themeMeta.pricePen}
+                  </strong>
+                  . Apenas lo aprobemos,{" "}
+                  <strong className="text-emerald-300">
+                    tu Código QR y Tarjeta HD aparecerán automáticamente aquí
+                  </strong>
+                  .
+                </p>
+              </div>
+
+              {/* Order Summary Box */}
+              <div className="rounded-2xl bg-zinc-950 border border-zinc-800 p-3.5 text-left space-y-2 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-zinc-500">Detalle</span>
+                  <span className="font-bold text-zinc-100 truncate">
+                    {themeMeta.emoji} {displayGift.senderName} →{" "}
+                    {displayGift.recipientName}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-zinc-500">Código</span>
+                  <span className="font-mono text-amber-300 truncate">
+                    {confirmedSlug}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-zinc-500">Tu celular</span>
+                  <span className="font-mono text-zinc-200">
+                    {displayGift.buyerPhone || buyerPhone}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-zinc-500">Estado</span>
+                  <span className="font-bold text-amber-300">
+                    ⏳ Pendiente de aprobación
+                  </span>
+                </div>
+              </div>
+
+              {/* Fast WhatsApp Notify + Manual Refresh */}
+              <div className="space-y-2.5 pt-1">
+                <a
+                  href={buildWhatsappNotifyUrl({
+                    slug: confirmedSlug,
+                    senderName: displayGift.senderName,
+                    recipientName: displayGift.recipientName,
+                    themeName: themeMeta.name,
+                    pricePen: displayGift.paymentAmount || themeMeta.pricePen,
+                    buyerPhone: displayGift.buyerPhone || buyerPhone,
+                  })}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="w-full py-3.5 px-4 rounded-2xl font-bold text-xs sm:text-sm bg-emerald-500 hover:bg-emerald-400 text-zinc-950 flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20 transition-all"
+                >
+                  <MessageCircle className="w-4 h-4" />
+                  <span>Avisar por WhatsApp (Aprobación rápida)</span>
+                </a>
+
+                <button
+                  type="button"
+                  disabled={isCheckingStatus}
+                  onClick={handleManualStatusCheck}
+                  className="w-full py-2.5 px-4 rounded-xl font-semibold text-xs bg-zinc-800 hover:bg-zinc-700 text-zinc-100 border border-zinc-700 flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60"
+                >
+                  <RefreshCw
+                    className={`w-3.5 h-3.5 text-amber-400 ${isCheckingStatus ? "animate-spin" : ""}`}
+                  />
+                  <span>
+                    {isCheckingStatus
+                      ? "Comprobando estado..."
+                      : "Verificar si ya fue aprobado"}
+                  </span>
+                </button>
+              </div>
+
+              <p className="text-[11px] text-zinc-500 leading-relaxed">
+                Puedes cerrar esta ventana tranquilo. Luego entra a{" "}
+                <strong className="text-zinc-300">Recuperar QR</strong> con tu
+                celular y el nombre de tu pareja para descargar tu tarjeta HD.
+              </p>
+            </div>
+          )
         ) : (
-          /* Success State with 100% REAL Scannable QR & Printable Card Download */
+          /* Approved Success State with 100% REAL Scannable QR & Printable Card Download */
           <div className="p-6 text-center space-y-4 animate-in zoom-in-95 duration-300">
             <div className="mx-auto w-12 h-12 rounded-2xl bg-emerald-500/15 border border-emerald-500/35 flex items-center justify-center text-emerald-400">
               <CheckCircle2 className="w-7 h-7" />

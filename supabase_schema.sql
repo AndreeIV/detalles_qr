@@ -20,34 +20,29 @@ create table if not exists public.gifts (
   music_clip_duration integer not null default 30,
   location_name text not null default 'Lima, Perú',
   buyer_phone text not null default '',
-  is_paid boolean not null default true,
+  is_paid boolean not null default false,
+  payment_status text not null default 'pending',
+  payment_receipt_url text,
+  payment_amount text not null default 'S/ 14.90',
   created_at timestamptz not null default now()
 );
 
 -- Si ya habías creado la tabla antes, estas líneas agregan las columnas nuevas sin borrar tus datos:
+-- Nota: Los registros antiguos que ya existían quedan marcados como 'approved' para que sigan funcionando.
 alter table public.gifts add column if not exists location_name text not null default 'Lima, Perú';
 alter table public.gifts add column if not exists buyer_phone text not null default '';
+alter table public.gifts add column if not exists payment_status text not null default 'approved';
+alter table public.gifts add column if not exists payment_receipt_url text;
+alter table public.gifts add column if not exists payment_amount text not null default 'S/ 14.90';
 
--- 2. Activar Row Level Security (RLS) y permitir lectura/creación pública
+-- 2. Activar Row Level Security (RLS) y CERRAR todo acceso público directo desde el navegador.
+-- Todas las operaciones pasan exclusivamente por las API Routes del servidor Next.js con SUPABASE_SERVICE_ROLE_KEY.
 alter table public.gifts enable row level security;
 
 drop policy if exists "Lectura publica de detalles" on public.gifts;
-create policy "Lectura publica de detalles"
-  on public.gifts
-  for select
-  using (true);
-
 drop policy if exists "Creacion publica de detalles" on public.gifts;
-create policy "Creacion publica de detalles"
-  on public.gifts
-  for insert
-  with check (true);
-
 drop policy if exists "Actualizacion publica de detalles" on public.gifts;
-create policy "Actualizacion publica de detalles"
-  on public.gifts
-  for update
-  using (true);
+drop policy if exists "Eliminacion publica de detalles" on public.gifts;
 
 -- 3. Crear el bucket público para almacenar las fotografías ("gift-photos")
 -- Nota: Como el bucket es public = true, las URLs directas de las fotos ya cargan

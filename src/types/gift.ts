@@ -1,6 +1,5 @@
-import { supabase } from "@/lib/supabase";
-
 export type ThemeId = "hotwheels" | "flores" | "aniversario";
+export type PaymentStatus = "pending" | "approved" | "rejected";
 
 export interface GiftData {
   slug: string;
@@ -16,6 +15,34 @@ export interface GiftData {
   musicClipDuration?: number;
   locationName?: string;
   buyerPhone?: string;
+  isPaid?: boolean;
+  paymentStatus?: PaymentStatus;
+  paymentReceiptUrl?: string | null;
+  paymentAmount?: string;
+  createdAt?: string;
+}
+
+export function resolvePaymentStatusFromRow(row: {
+  payment_status?: unknown;
+  is_paid?: unknown;
+}): PaymentStatus {
+  if (
+    row.payment_status === "pending" ||
+    row.payment_status === "approved" ||
+    row.payment_status === "rejected"
+  ) {
+    return row.payment_status;
+  }
+  return row.is_paid === false ? "pending" : "approved";
+}
+
+export function isGiftApproved(gift?: GiftData | null): boolean {
+  if (!gift) return false;
+  if (gift.paymentStatus === "pending" || gift.paymentStatus === "rejected") {
+    return false;
+  }
+  if (gift.isPaid === false) return false;
+  return true;
 }
 
 export type MusicProvider = "spotify" | "youtube" | "none";
@@ -423,157 +450,156 @@ export function getGiftFromStorage(slug: string): GiftData | null {
   }
 }
 
-function dataUrlToBlob(dataUrl: string): Blob | null {
-  try {
-    const [header, base64] = dataUrl.split(",");
-    if (!header || !base64) return null;
-    const mimeMatch = header.match(/:(.*?);/);
-    const mime = mimeMatch ? mimeMatch[1] : "image/jpeg";
-    const binary = window.atob(base64);
-    const bytes = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i++) {
-      bytes[i] = binary.charCodeAt(i);
-    }
-    return new Blob([bytes], { type: mime });
-  } catch {
-    return null;
-  }
+export function compressImageFileToDataUrl(
+  file: File,
+  maxDimension = 1100,
+  quality = 0.82,
+): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = typeof reader.result === "string" ? reader.result : "";
+      if (!result) {
+        reject(new Error("Empty file"));
+        return;
+      }
+      const img = new window.Image();
+      img.onload = () => {
+        const scale = Math.min(
+          1,
+          maxDimension / Math.max(img.width, img.height),
+        );
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          resolve(result);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL("image/jpeg", quality));
+      };
+      img.onerror = () => resolve(result);
+      img.src = result;
+    };
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
 }
 
 /**
- * Saves the gift to Supabase (cloud DB + Storage) if configured in .env.local,
- * while also caching in localStorage as a fallback.
+ * Saves the gift securely through the Next.js server API (/api/gifts) which uses
+ * SUPABASE_SERVICE_ROLE_KEY and strictly enforces payment_status = "pending",
+ * while caching in localStorage as a quick local fallback.
  */
 export async function saveGiftCloudOrLocal(
   gift: GiftData,
-): Promise<{ savedToCloud: boolean }> {
-  saveGiftToStorage(gift);
+  receiptDataUrl?: string | null,
+): Promise<{
+  savedToCloud: boolean;
+  receiptUrl: string | null;
+  finalGift: GiftData;
+}> {
+  const paymentStatus: PaymentStatus = "pending";
+  const isPaid = false;
+  const paymentAmount = gift.paymentAmount || THEMES[gift.theme].pricePen;
 
-  if (!supabase) {
-    return { savedToCloud: false };
-  }
+  const localInitialGift: GiftData = {
+    ...gift,
+    isPaid,
+    paymentStatus,
+    paymentAmount,
+    paymentReceiptUrl: receiptDataUrl || gift.paymentReceiptUrl || null,
+  };
+  saveGiftToStorage({
+    ...localInitialGift,
+    paymentReceiptUrl: localInitialGift.paymentReceiptUrl?.startsWith("http")
+      ? localInitialGift.paymentReceiptUrl
+      : null,
+  });
 
   try {
-    let finalImageUrl = gift.imageUrl;
+    const res = await fetch("/api/gifts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        gift: {
+          ...gift,
+          isPaid: false,
+          paymentStatus: "pending",
+        },
+        receiptDataUrl: receiptDataUrl || null,
+      }),
+    });
 
-    // Upload base64 photo to Supabase Storage bucket "gift-photos" if present
-    if (gift.imageUrl?.startsWith("data:image/")) {
-      const blob = dataUrlToBlob(gift.imageUrl);
-      if (blob) {
-        const filePath = `${gift.slug}-${Date.now()}.jpg`;
-        const { error: uploadErr } = await supabase.storage
-          .from("gift-photos")
-          .upload(filePath, blob, {
-            contentType: "image/jpeg",
-            upsert: true,
-          });
-
-        if (!uploadErr) {
-          const { data: pubData } = supabase.storage
-            .from("gift-photos")
-            .getPublicUrl(filePath);
-          if (pubData?.publicUrl) {
-            finalImageUrl = pubData.publicUrl;
-          }
-        }
-      }
+    if (!res.ok) {
+      return {
+        savedToCloud: false,
+        receiptUrl: localInitialGift.paymentReceiptUrl || null,
+        finalGift: localInitialGift,
+      };
     }
 
-    const baseRow = {
-      slug: gift.slug,
-      theme: gift.theme,
-      sender_name: gift.senderName,
-      recipient_name: gift.recipientName,
-      message: gift.message,
-      image_url: finalImageUrl,
-      start_date: gift.startDate,
-      song_title: gift.songTitle || "",
-      music_url: gift.musicUrl || "",
-      music_start_seconds: gift.musicStartSeconds ?? 0,
-      music_clip_duration: gift.musicClipDuration ?? 30,
+    const data = (await res.json()) as {
+      savedToCloud?: boolean;
+      receiptUrl?: string | null;
+      finalGift?: GiftData;
     };
 
-    const cleanPhone = normalizePhoneDigits(gift.buyerPhone);
+    const finalGift = data.finalGift || localInitialGift;
+    saveGiftToStorage({
+      ...finalGift,
+      paymentReceiptUrl: finalGift.paymentReceiptUrl?.startsWith("http")
+        ? finalGift.paymentReceiptUrl
+        : null,
+    });
 
-    // Try upserting with location_name and buyer_phone first
-    const { error } = await supabase.from("gifts").upsert(
-      {
-        ...baseRow,
-        location_name: gift.locationName?.trim() || "Lima, Perú",
-        buyer_phone: cleanPhone,
-      },
-      { onConflict: "slug" },
-    );
-
-    if (error) {
-      // Fallback 1: try with location_name only (in case buyer_phone column wasn't added yet)
-      const { error: locOnlyErr } = await supabase.from("gifts").upsert(
-        {
-          ...baseRow,
-          location_name: gift.locationName?.trim() || "Lima, Perú",
-        },
-        { onConflict: "slug" },
-      );
-
-      if (locOnlyErr) {
-        // Fallback 2: base columns only
-        const { error: retryErr } = await supabase
-          .from("gifts")
-          .upsert(baseRow, { onConflict: "slug" });
-        if (retryErr) {
-          return { savedToCloud: false };
-        }
-      }
-    }
-
-    return { savedToCloud: true };
+    return {
+      savedToCloud: Boolean(data.savedToCloud),
+      receiptUrl: data.receiptUrl ?? finalGift.paymentReceiptUrl ?? null,
+      finalGift,
+    };
   } catch {
-    return { savedToCloud: false };
+    return {
+      savedToCloud: false,
+      receiptUrl: localInitialGift.paymentReceiptUrl || null,
+      finalGift: localInitialGift,
+    };
   }
 }
 
 /**
- * Fetches a gift by slug from Supabase first (so any phone scanning the QR sees it),
- * falling back to localStorage if offline or not yet configured.
+ * Fetches a gift by slug through the secure server API (/api/gifts/[slug])
+ * so private fields (buyer_phone, payment_receipt_url) and unapproved gifts are never exposed.
  */
 export async function fetchGiftCloudOrLocal(
   slug: string,
 ): Promise<GiftData | null> {
-  if (supabase) {
-    try {
-      const { data, error } = await supabase
-        .from("gifts")
-        .select("*")
-        .eq("slug", slug)
-        .maybeSingle();
+  try {
+    const res = await fetch(`/api/gifts/${encodeURIComponent(slug)}`, {
+      cache: "no-store",
+    });
 
-      if (!error && data) {
-        return {
-          slug: data.slug as string,
-          theme: (data.theme as ThemeId) || "flores",
-          senderName: (data.sender_name as string) || "Mateo",
-          recipientName: (data.recipient_name as string) || "Valentina",
-          message: (data.message as string) || "",
-          imageUrl: (data.image_url as string | null) ?? null,
-          startDate: (data.start_date as string) || "2024-09-21",
-          songTitle: (data.song_title as string) || "",
-          musicUrl: (data.music_url as string) || "",
-          musicStartSeconds: Number(data.music_start_seconds ?? 0),
-          musicClipDuration: Number(data.music_clip_duration ?? 30),
-          locationName: (data.location_name as string) || "Lima, Perú",
-          buyerPhone: (data.buyer_phone as string) || "",
-        };
+    if (res.ok) {
+      const data = (await res.json()) as { gift?: GiftData | null };
+      if (data.gift) {
+        if (getGiftFromStorage(slug)) {
+          saveGiftToStorage(data.gift);
+        }
+        return data.gift;
       }
-    } catch {
-      // Fallback to local storage
     }
+  } catch {
+    // Fallback to local storage if offline
   }
 
   return getGiftFromStorage(slug);
 }
 
 /**
- * Recovers gifts by buyer phone number + recipient name from Supabase and localStorage.
+ * Recovers gifts securely via server API (/api/gifts/recover) by buyer phone + recipient name,
+ * merged with any localStorage entry on the current device.
  */
 export async function recoverGiftsByPhoneAndRecipient(
   buyerPhone: string,
@@ -590,61 +616,22 @@ export async function recoverGiftsByPhoneAndRecipient(
   const targetRecipient = normalizeText(recipientName);
   const resultsMap = new Map<string, GiftData>();
 
-  // 1. Check Supabase cloud database
-  if (supabase) {
-    try {
-      const { data, error } = await supabase
-        .from("gifts")
-        .select("*")
-        .order("created_at", { ascending: false })
-        .limit(100);
+  // 1. Query secure server API
+  try {
+    const res = await fetch("/api/gifts/recover", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ buyerPhone, recipientName }),
+    });
 
-      if (!error && data) {
-        for (const row of data) {
-          const rowPhone = normalizePhoneDigits(String(row.buyer_phone || ""));
-          const rowRecipient = normalizeText(String(row.recipient_name || ""));
-          const rowSender = normalizeText(String(row.sender_name || ""));
-
-          const phoneMatches =
-            cleanPhone.length >= 6 &&
-            rowPhone.length >= 6 &&
-            (rowPhone.includes(cleanPhone) || cleanPhone.includes(rowPhone));
-
-          const recipientMatches =
-            targetRecipient.length >= 2 &&
-            (rowRecipient.includes(targetRecipient) ||
-              targetRecipient.includes(rowRecipient));
-
-          // Match if (phone + recipient match), OR if older gift had no phone saved yet and user typed sender Phone/Name + recipient
-          const legacyMatchWithoutPhone =
-            rowPhone.length === 0 &&
-            recipientMatches &&
-            normalizeText(buyerPhone).length >= 2 &&
-            rowSender.includes(normalizeText(buyerPhone));
-
-          if ((phoneMatches && recipientMatches) || legacyMatchWithoutPhone) {
-            const slug = String(row.slug);
-            resultsMap.set(slug, {
-              slug,
-              theme: (row.theme as ThemeId) || "flores",
-              senderName: String(row.sender_name || "Mateo"),
-              recipientName: String(row.recipient_name || "Valentina"),
-              message: String(row.message || ""),
-              imageUrl: (row.image_url as string | null) ?? null,
-              startDate: String(row.start_date || "2024-09-21"),
-              songTitle: String(row.song_title || ""),
-              musicUrl: String(row.music_url || ""),
-              musicStartSeconds: Number(row.music_start_seconds ?? 0),
-              musicClipDuration: Number(row.music_clip_duration ?? 30),
-              locationName: String(row.location_name || "Lima, Perú"),
-              buyerPhone: rowPhone,
-            });
-          }
-        }
+    if (res.ok) {
+      const data = (await res.json()) as { gifts?: GiftData[] };
+      for (const item of data.gifts || []) {
+        resultsMap.set(item.slug, item);
       }
-    } catch {
-      // Ignore cloud query errors and check local storage
     }
+  } catch {
+    // Ignore network errors and check localStorage
   }
 
   // 2. Check localStorage on current device
@@ -894,46 +881,20 @@ const SHOWCASE_COUPLES: PublicCoupleEntry[] = [
 ];
 
 /**
- * Fetches public couple records from Supabase (only names, theme, start_date, and location_name
- * so photos and dedication messages remain 100% private), combined with showcase pins.
+ * Fetches public approved couple records through the secure server API (/api/gifts/couples)
+ * so photos, messages, buyer phones, and receipts remain 100% private.
  */
 export async function fetchPublicCouples(): Promise<PublicCoupleEntry[]> {
-  const dbCouples: PublicCoupleEntry[] = [];
+  let dbCouples: PublicCoupleEntry[] = [];
 
-  if (supabase) {
-    try {
-      const { data, error } = await supabase
-        .from("gifts")
-        .select("*")
-        .order("created_at", { ascending: false })
-        .limit(50);
-
-      if (!error && data) {
-        data.forEach((row, idx) => {
-          const slug = String(row.slug || `db-${idx}`);
-          const savedCity =
-            typeof row.location_name === "string" && row.location_name.trim()
-              ? row.location_name.trim()
-              : "Lima, Perú";
-          const coords = resolveCoordinatesForLocation(savedCity, slug);
-
-          dbCouples.push({
-            id: slug,
-            theme: (row.theme as ThemeId) || "aniversario",
-            senderName: String(row.sender_name || "Remitente"),
-            recipientName: String(row.recipient_name || "Destinatario"),
-            startDate: String(row.start_date || "2024-02-14"),
-            createdAt: String(row.created_at || new Date().toISOString()),
-            city: savedCity,
-            mapX: coords.x,
-            mapY: coords.y,
-            isLiveFromDb: true,
-          });
-        });
-      }
-    } catch {
-      // Ignore network errors and fall back to showcase list
+  try {
+    const res = await fetch("/api/gifts/couples", { cache: "no-store" });
+    if (res.ok) {
+      const data = (await res.json()) as { couples?: PublicCoupleEntry[] };
+      dbCouples = data.couples || [];
     }
+  } catch {
+    // Ignore network errors and fall back to showcase list
   }
 
   return [...dbCouples, ...SHOWCASE_COUPLES];

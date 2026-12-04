@@ -462,7 +462,7 @@ export default function BuilderDashboardPage() {
                         {activeThemeMeta.pricePen}
                       </p>
                       <p className="text-xs text-zinc-500">
-                        Pago único Yape / Plin
+                        Pago único con Yape
                       </p>
                     </div>
                     <div>
@@ -622,7 +622,7 @@ export default function BuilderDashboardPage() {
                     <ShieldCheck className="w-5 h-5" />
                   </div>
                   <h3 className="font-bold text-base text-white">
-                    Activación con Yape o Plin
+                    Activación segura con Yape
                   </h3>
                   <p className="text-xs text-zinc-400 leading-relaxed">
                     Genera tu código QR listo para descargar, imprimir en
@@ -1254,7 +1254,7 @@ export default function BuilderDashboardPage() {
                           >
                             <QrCode className="w-5 h-5 stroke-[2.5]" />
                             <span>
-                              Pagar con Yape / Plin ({activeThemeMeta.pricePen})
+                              Pagar con Yape ({activeThemeMeta.pricePen})
                             </span>
                           </button>
                         </div>
@@ -1318,7 +1318,7 @@ export default function BuilderDashboardPage() {
         </>
       )}
 
-      {/* Simulated Yape / Plin Checkout Modal */}
+      {/* Yape Direct Payment + Receipt Verification Modal */}
       <PaymentModal
         isOpen={isPaymentOpen}
         onClose={() => setIsPaymentOpen(false)}
