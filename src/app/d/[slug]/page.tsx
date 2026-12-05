@@ -17,7 +17,6 @@ import {
   createDemoGiftForSlug,
   fetchGiftCloudOrLocal,
   type GiftData,
-  getGiftFromStorage,
   isGiftApproved,
   THEMES,
   type ThemeId,
@@ -29,47 +28,37 @@ function RecipientExperienceContent() {
   const slug = decodeURIComponent(rawSlug);
   const isDemoRoute = slug.toLowerCase().startsWith("demo");
 
-  const [gift, setGift] = useState<GiftData>(() => createDemoGiftForSlug(slug));
+  const [gift, setGift] = useState<GiftData | null>(() =>
+    isDemoRoute ? createDemoGiftForSlug(slug) : null,
+  );
   const [isLoadingGift, setIsLoadingGift] = useState(!isDemoRoute);
   const [isRechecking, setIsRechecking] = useState(false);
 
   const loadGiftData = useCallback(async () => {
     if (isDemoRoute) {
+      setGift(createDemoGiftForSlug(slug));
       setIsLoadingGift(false);
       return;
     }
 
-    const localSaved = getGiftFromStorage(slug);
-    if (localSaved) {
-      setGift(localSaved);
-    }
-
+    // Always verify against Supabase server first so deleted gifts are never shown from stale localStorage
     const cloudOrLocalGift = await fetchGiftCloudOrLocal(slug);
-    if (cloudOrLocalGift) {
-      setGift(cloudOrLocalGift);
-    } else if (!localSaved) {
-      setGift(createDemoGiftForSlug(slug));
-    }
+    setGift(cloudOrLocalGift);
     setIsLoadingGift(false);
   }, [slug, isDemoRoute]);
 
   useEffect(() => {
     let isMounted = true;
-    if (isDemoRoute) return;
-
-    setIsLoadingGift(true);
-    const localSaved = getGiftFromStorage(slug);
-    if (localSaved && isMounted) {
-      setGift(localSaved);
+    if (isDemoRoute) {
+      setGift(createDemoGiftForSlug(slug));
+      setIsLoadingGift(false);
+      return;
     }
 
+    setIsLoadingGift(true);
     fetchGiftCloudOrLocal(slug).then((cloudOrLocalGift) => {
       if (!isMounted) return;
-      if (cloudOrLocalGift) {
-        setGift(cloudOrLocalGift);
-      } else if (!localSaved) {
-        setGift(createDemoGiftForSlug(slug));
-      }
+      setGift(cloudOrLocalGift);
       setIsLoadingGift(false);
     });
 
@@ -86,20 +75,26 @@ function RecipientExperienceContent() {
 
   const handleQuickDemoTheme = (nextTheme: ThemeId) => {
     const meta = THEMES[nextTheme];
-    setGift((prev) => ({
-      ...prev,
-      theme: nextTheme,
-      message: meta.defaultMessage,
-      songTitle: meta.defaultSong,
-    }));
+    setGift((prev) =>
+      prev
+        ? {
+            ...prev,
+            theme: nextTheme,
+            message: meta.defaultMessage,
+            songTitle: meta.defaultSong,
+          }
+        : createDemoGiftForSlug(slug),
+    );
   };
 
+  const activeTheme: ThemeId = gift?.theme || "aniversario";
+  const isNotFound = !isDemoRoute && !isLoadingGift && !gift;
   const isLockedPending =
-    !isDemoRoute && !isLoadingGift && !isGiftApproved(gift);
+    !isDemoRoute && !isLoadingGift && Boolean(gift) && !isGiftApproved(gift);
 
   return (
     <div className="relative min-h-dvh bg-zinc-950 text-zinc-100 flex flex-col overflow-x-clip">
-      <AmbientBackground theme={gift.theme} />
+      <AmbientBackground theme={activeTheme} />
 
       {/* Subtle Top Bar for SaaS Viral Loop */}
       <div className="fixed top-3 left-3 right-3 z-40 flex items-center justify-between gap-2 pointer-events-none">
@@ -124,7 +119,7 @@ function RecipientExperienceContent() {
                 onClick={() => handleQuickDemoTheme(id)}
                 title={`Probar estilo ${THEMES[id].name}`}
                 className={`w-9 h-9 rounded-full text-base flex items-center justify-center transition-all cursor-pointer ${
-                  gift.theme === id
+                  activeTheme === id
                     ? "bg-zinc-100 scale-105 shadow"
                     : "opacity-65 hover:opacity-100"
                 }`}
@@ -136,7 +131,7 @@ function RecipientExperienceContent() {
         )}
       </div>
 
-      {/* Main Recipient Experience (Splash Unlock -> Themed Card) or Pending Payment Lock */}
+      {/* Main Recipient Experience (Splash Unlock -> Themed Card), Not Found, or Pending Lock */}
       <main className="relative z-10 flex-1 flex flex-col">
         {isLoadingGift ? (
           <div className="flex-1 flex flex-col items-center justify-center p-6 text-center">
@@ -146,6 +141,32 @@ function RecipientExperienceContent() {
             <p className="text-sm font-medium text-zinc-400 animate-pulse">
               Cargando tu detalle especial...
             </p>
+          </div>
+        ) : isNotFound || !gift ? (
+          <div className="flex-1 flex items-center justify-center p-6 pt-20">
+            <div className="w-full max-w-md rounded-3xl bg-zinc-900/90 border border-zinc-800 p-7 text-center space-y-5 shadow-2xl backdrop-blur-xl">
+              <div className="mx-auto w-14 h-14 rounded-2xl bg-zinc-800 border border-zinc-700 flex items-center justify-center text-zinc-400">
+                <XCircle className="w-7 h-7" />
+              </div>
+              <div className="space-y-1.5">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-zinc-800 border border-zinc-700 text-zinc-300 text-[11px] font-bold">
+                  Enlace no disponible
+                </span>
+                <h1 className="text-xl font-bold text-white">
+                  Este detalle ya no existe
+                </h1>
+                <p className="text-xs text-zinc-400 leading-relaxed">
+                  El código QR o enlace que abriste fue eliminado o no existe en
+                  nuestra base de datos.
+                </p>
+              </div>
+              <Link
+                href="/"
+                className="block w-full py-3 px-4 rounded-xl font-bold text-xs bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 text-zinc-950 shadow-lg hover:brightness-105 transition-all"
+              >
+                Crear un Detalle QR nuevo
+              </Link>
+            </div>
           </div>
         ) : isLockedPending ? (
           <div className="flex-1 flex items-center justify-center p-6">

@@ -97,10 +97,10 @@ export default function PaymentModal({
       const localCached = getLastCreatedGiftFromStorage();
       setLastLocalGift(localCached);
       setRecoverError("");
-      // Sync latest approval status for cached local gift if present
+      // Sync latest approval status for cached local gift if present (clears it if deleted in /admin)
       if (localCached?.slug) {
         fetchGiftCloudOrLocal(localCached.slug).then((fresh) => {
-          if (fresh) setLastLocalGift(fresh);
+          setLastLocalGift(fresh);
         });
       }
     }
@@ -276,6 +276,12 @@ export default function PaymentModal({
     if (fresh) {
       setConfirmedGift(fresh);
       setLastLocalGift(fresh);
+    } else {
+      // Order was deleted from admin panel
+      setConfirmedGift(null);
+      setLastLocalGift(null);
+      setModalTab("recover");
+      setRecoverError("Este pedido fue eliminado y ya no está disponible.");
     }
     setIsCheckingStatus(false);
   };
@@ -284,10 +290,15 @@ export default function PaymentModal({
     if (!lastLocalGift) return;
     setIsRecovering(true);
     const fresh = await fetchGiftCloudOrLocal(lastLocalGift.slug);
-    const resolved = fresh || lastLocalGift;
-    setSavedInCloud(Boolean(fresh));
-    setLastLocalGift(resolved);
-    setConfirmedGift(resolved);
+    if (!fresh) {
+      setLastLocalGift(null);
+      setRecoverError("Este detalle fue eliminado y ya no está disponible.");
+      setIsRecovering(false);
+      return;
+    }
+    setSavedInCloud(true);
+    setLastLocalGift(fresh);
+    setConfirmedGift(fresh);
     setIsRecovering(false);
   };
 

@@ -450,6 +450,19 @@ export function getGiftFromStorage(slug: string): GiftData | null {
   }
 }
 
+export function removeGiftFromStorage(slug: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.removeItem(`${STORAGE_PREFIX}${slug}`);
+    const lastSlug = window.localStorage.getItem(LAST_CREATED_SLUG_KEY);
+    if (lastSlug === slug) {
+      window.localStorage.removeItem(LAST_CREATED_SLUG_KEY);
+    }
+  } catch {
+    // Ignore storage removal errors
+  }
+}
+
 export function compressImageFileToDataUrl(
   file: File,
   maxDimension = 1100,
@@ -572,6 +585,8 @@ export async function saveGiftCloudOrLocal(
 /**
  * Fetches a gift by slug through the secure server API (/api/gifts/[slug])
  * so private fields (buyer_phone, payment_receipt_url) and unapproved gifts are never exposed.
+ * If the server explicitly responds 404 (deleted or nonexistent), clears any stale localStorage copy
+ * and returns null so deleted gifts can NEVER be viewed again.
  */
 export async function fetchGiftCloudOrLocal(
   slug: string,
@@ -581,6 +596,11 @@ export async function fetchGiftCloudOrLocal(
       cache: "no-store",
     });
 
+    if (res.status === 404) {
+      removeGiftFromStorage(slug);
+      return null;
+    }
+
     if (res.ok) {
       const data = (await res.json()) as { gift?: GiftData | null };
       if (data.gift) {
@@ -589,17 +609,21 @@ export async function fetchGiftCloudOrLocal(
         }
         return data.gift;
       }
+      removeGiftFromStorage(slug);
+      return null;
     }
   } catch {
-    // Fallback to local storage if offline
+    // Fallback to local storage ONLY if the network/server is unreachable
+    return getGiftFromStorage(slug);
   }
 
   return getGiftFromStorage(slug);
 }
 
 /**
- * Recovers gifts securely via server API (/api/gifts/recover) by buyer phone + recipient name,
- * merged with any localStorage entry on the current device.
+ * Recovers gifts securely via server API (/api/gifts/recover) by buyer phone + recipient name.
+ * When the server responds successfully, trusts Supabase as the source of truth so deleted
+ * orders are not resurrected from stale localStorage.
  */
 export async function recoverGiftsByPhoneAndRecipient(
   buyerPhone: string,
@@ -615,6 +639,7 @@ export async function recoverGiftsByPhoneAndRecipient(
 
   const targetRecipient = normalizeText(recipientName);
   const resultsMap = new Map<string, GiftData>();
+  let serverRespondedOk = false;
 
   // 1. Query secure server API
   try {
@@ -625,16 +650,21 @@ export async function recoverGiftsByPhoneAndRecipient(
     });
 
     if (res.ok) {
+      serverRespondedOk = true;
       const data = (await res.json()) as { gifts?: GiftData[] };
       for (const item of data.gifts || []) {
         resultsMap.set(item.slug, item);
       }
     }
   } catch {
-    // Ignore network errors and check localStorage
+    // Ignore network errors and fall back to localStorage only when offline
   }
 
-  // 2. Check localStorage on current device
+  if (serverRespondedOk) {
+    return Array.from(resultsMap.values());
+  }
+
+  // 2. Offline fallback: check localStorage on current device
   if (typeof window !== "undefined") {
     try {
       for (let i = 0; i < window.localStorage.length; i++) {
