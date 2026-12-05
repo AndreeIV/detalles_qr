@@ -82,7 +82,7 @@ class AmbientAudioManager {
       this.masterGain = this.ctx.createGain();
       // Low, relaxing background volume
       this.masterGain.gain.setValueAtTime(
-        this.shouldPause() ? 0.0001 : 0.038,
+        this.shouldPause() ? 0.0001 : 0.5, // Volumen
         this.ctx.currentTime,
       );
       this.masterGain.connect(this.ctx.destination);
@@ -106,7 +106,7 @@ class AmbientAudioManager {
   private updateGainSmoothly() {
     if (!this.ctx || !this.masterGain) return;
     const now = this.ctx.currentTime;
-    const target = this.shouldPause() ? 0.0001 : 0.038;
+    const target = this.shouldPause() ? 0.0001 : 0.5; // Volumen
 
     try {
       this.masterGain.gain.cancelScheduledValues(now);
@@ -272,7 +272,7 @@ class AmbientAudioManager {
       filter.type = "lowpass";
       filter.frequency.setValueAtTime(460, now);
 
-      clickGain.gain.setValueAtTime(0.048, now);
+      clickGain.gain.setValueAtTime(0.3, now); // Volumen del click
       clickGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.045);
 
       osc.connect(filter);
