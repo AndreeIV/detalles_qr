@@ -749,7 +749,7 @@ export default function PaymentModal({
                           Escanea el QR o yapea al número
                         </p>
                         <div className="flex items-center justify-center sm:justify-between gap-2">
-                          <span className="font-mono text-base font-bold text-zinc-50 tracking-wider">
+                          <span className="font-mono text-sm sm:text-base font-bold text-zinc-50 tracking-wide whitespace-nowrap">
                             {YAPE_CONFIG.phoneDisplay}
                           </span>
                           <button
