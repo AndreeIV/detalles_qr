@@ -8,6 +8,7 @@ import {
   calculateDaysTogether,
   type GiftData,
   parseMusicUrl,
+  resolveSongMetadataAndAudio,
   THEMES,
 } from "@/types/gift";
 
@@ -92,6 +93,13 @@ export default function GiftExperience({
 
   const playing =
     controlledIsPlaying !== undefined ? controlledIsPlaying : internalPlaying;
+
+  // Pre-resolve direct HTML5 audio while on the Splash screen so clicking "Toca para abrir"
+  // starts playback immediately on the first frame (crucial for iOS/Android autoplay policies)
+  useEffect(() => {
+    if (!gift.musicUrl) return;
+    resolveSongMetadataAndAudio(gift.musicUrl, gift.songTitle);
+  }, [gift.musicUrl, gift.songTitle]);
 
   // On the standalone recipient page (/d/[slug]), pause global ambient music while the card's song plays
   useEffect(() => {

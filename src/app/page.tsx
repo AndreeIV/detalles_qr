@@ -36,6 +36,8 @@ import PhoneMockup from "@/components/PhoneMockup";
 import { ambientAudio } from "@/lib/ambientAudio";
 import {
   calculateDaysTogether,
+  DEFAULT_DEMO_MUSIC_URL,
+  DEFAULT_DEMO_SONG_TITLE,
   detectUserCity,
   formatSecondsToMmSs,
   type GiftData,
@@ -508,7 +510,18 @@ export default function BuilderDashboardPage() {
                       </button>
                     ))}
                   </div>
-                  <PhoneMockup gift={currentGift} />
+                  <PhoneMockup
+                    gift={{
+                      ...currentGift,
+                      songTitle: currentGift.musicUrl
+                        ? currentGift.songTitle
+                        : DEFAULT_DEMO_SONG_TITLE,
+                      musicUrl: currentGift.musicUrl || DEFAULT_DEMO_MUSIC_URL,
+                      musicStartSeconds: currentGift.musicUrl
+                        ? currentGift.musicStartSeconds
+                        : 58,
+                    }}
+                  />
                 </div>
               </div>
             </div>

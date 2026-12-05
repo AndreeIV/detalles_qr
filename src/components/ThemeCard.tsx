@@ -18,6 +18,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   formatSecondsToMmSs,
   type GiftData,
+  getCachedResolvedSongAudio,
   parseMusicUrl,
   type ResolvedSongAudio,
   resolveSongMetadataAndAudio,
@@ -347,7 +348,7 @@ function MusicPlayerBar({
   containerClass,
 }: MusicPlayerBarProps) {
   const [resolvedSong, setResolvedSong] = useState<ResolvedSongAudio | null>(
-    null,
+    () => getCachedResolvedSongAudio(gift.musicUrl),
   );
 
   const parsed = parseMusicUrl(gift.musicUrl);
@@ -414,7 +415,7 @@ function MusicPlayerBar({
               <Music className="w-3 h-3 shrink-0 opacity-80" />
               <span className="truncate">
                 {isPlaying
-                  ? `🎵 ${effectiveSongTitle}`
+                  ? effectiveSongTitle
                   : `En pausa • ${effectiveSongTitle}`}
               </span>
             </div>
@@ -548,7 +549,7 @@ function MusicPlayerBar({
               <Music className="w-3 h-3 shrink-0 opacity-80" />
               <span className="truncate">
                 {isPlaying
-                  ? `🎵 ${effectiveSongTitle}`
+                  ? effectiveSongTitle
                   : `En pausa • ${effectiveSongTitle}`}
               </span>
             </div>
@@ -711,6 +712,10 @@ function DirectAudioFadePlayer({
     if (audio.readyState >= 1) {
       initAndPlay();
     } else {
+      // Unlock audio element immediately within the user gesture ("Toca para abrir")
+      // so mobile browsers (iOS Safari / Chrome Mobile) allow playback once metadata loads
+      audio.volume = 0.01;
+      audio.play().catch(() => {});
       audio.addEventListener("loadedmetadata", initAndPlay, { once: true });
     }
 

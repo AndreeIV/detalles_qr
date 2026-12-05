@@ -123,6 +123,18 @@ export interface ResolvedSongAudio {
 
 const resolvedAudioCache = new Map<string, ResolvedSongAudio>();
 
+export const DEFAULT_DEMO_SONG_TITLE = "Perfect — Ed Sheeran";
+export const DEFAULT_DEMO_MUSIC_URL =
+  "https://www.youtube.com/watch?v=2Vv-BfVoq4g";
+
+export function getCachedResolvedSongAudio(
+  musicUrl?: string,
+): ResolvedSongAudio | null {
+  const parsed = parseMusicUrl(musicUrl);
+  if (parsed.provider === "none" || !parsed.id) return null;
+  return resolvedAudioCache.get(`${parsed.provider}:${parsed.id}`) ?? null;
+}
+
 /**
  * Resolves any YouTube or Spotify song link into its real Song + Artist title
  * and a direct HTML5 <audio> (.m4a) stream URL via oEmbed + iTunes Search API.
@@ -956,9 +968,9 @@ export function createDemoGiftForSlug(slug: string): GiftData {
     message: meta.defaultMessage,
     imageUrl: null,
     startDate: "2024-02-14",
-    songTitle: meta.defaultSong,
-    musicUrl: "",
-    musicStartSeconds: 45,
+    songTitle: DEFAULT_DEMO_SONG_TITLE,
+    musicUrl: DEFAULT_DEMO_MUSIC_URL,
+    musicStartSeconds: 58,
     musicClipDuration: 30,
     locationName: "Lima, Perú",
   };

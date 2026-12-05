@@ -15,6 +15,8 @@ import AmbientBackground from "@/components/AmbientBackground";
 import GiftExperience from "@/components/GiftExperience";
 import {
   createDemoGiftForSlug,
+  DEFAULT_DEMO_MUSIC_URL,
+  DEFAULT_DEMO_SONG_TITLE,
   fetchGiftCloudOrLocal,
   type GiftData,
   isGiftApproved,
@@ -81,7 +83,8 @@ function RecipientExperienceContent() {
             ...prev,
             theme: nextTheme,
             message: meta.defaultMessage,
-            songTitle: meta.defaultSong,
+            songTitle: DEFAULT_DEMO_SONG_TITLE,
+            musicUrl: prev.musicUrl || DEFAULT_DEMO_MUSIC_URL,
           }
         : createDemoGiftForSlug(slug),
     );
