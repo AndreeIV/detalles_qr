@@ -141,7 +141,7 @@ export default function AmbientMusicController() {
       </div>
 
       {/* Floating Ambient Music Control Pill */}
-      <div className="fixed bottom-4 left-4 z-40">
+      <div className="fixed bottom-3 left-3 sm:bottom-4 sm:left-4 z-40">
         <button
           type="button"
           onClick={() => ambientAudio.toggleMute()}
@@ -152,7 +152,7 @@ export default function AmbientMusicController() {
                 ? "Activar música ambiental"
                 : "Silenciar música ambiental"
           }
-          className={`group inline-flex items-center gap-2 px-3 py-2 rounded-full border text-xs font-medium backdrop-blur-xl shadow-lg transition-all cursor-pointer ${
+          className={`group inline-flex items-center justify-center gap-2 min-h-[40px] px-3.5 py-2 rounded-full border text-xs font-medium backdrop-blur-xl shadow-lg transition-all cursor-pointer ${
             state.isExternalPlaying
               ? "bg-zinc-900/80 border-amber-400/30 text-amber-300/90"
               : isAudible

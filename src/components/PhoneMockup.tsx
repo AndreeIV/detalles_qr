@@ -34,13 +34,13 @@ export default function PhoneMockup({
         <button
           type="button"
           onClick={() => setPreviewOpened(true)}
-          className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${
+          className={`inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-2 rounded-full text-xs font-medium transition-all cursor-pointer whitespace-nowrap ${
             previewOpened
               ? "bg-zinc-100 text-zinc-950 shadow"
               : "text-zinc-400 hover:text-zinc-200"
           }`}
         >
-          <Eye className="w-3.5 h-3.5" />
+          <Eye className="w-3.5 h-3.5 shrink-0" />
           <span>Tarjeta Abierta</span>
         </button>
         <button
@@ -49,13 +49,13 @@ export default function PhoneMockup({
             setPreviewOpened(false);
             if (onPlayingChange) onPlayingChange(false);
           }}
-          className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${
+          className={`inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-2 rounded-full text-xs font-medium transition-all cursor-pointer whitespace-nowrap ${
             !previewOpened
               ? "bg-zinc-100 text-zinc-950 shadow"
               : "text-zinc-400 hover:text-zinc-200"
           }`}
         >
-          <Lock className="w-3.5 h-3.5" />
+          <Lock className="w-3.5 h-3.5 shrink-0" />
           <span>Splash Apertura</span>
         </button>
       </div>

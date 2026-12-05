@@ -270,20 +270,20 @@ export default function MusicFragmentSelector({
 
       {/* Instagram-Stories-Style Fragment Trimmer */}
       <div
-        className={`rounded-xl bg-zinc-900/90 border border-zinc-800 p-3.5 space-y-3 transition-opacity ${
+        className={`rounded-xl bg-zinc-900/90 border border-zinc-800 p-3 sm:p-3.5 space-y-3 transition-opacity ${
           isValidUrl ? "opacity-100" : "opacity-75"
         }`}
       >
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div className="flex items-center gap-1.5 text-xs font-semibold text-zinc-200">
-            <Scissors className="w-3.5 h-3.5 text-amber-400" />
+            <Scissors className="w-3.5 h-3.5 text-amber-400 shrink-0" />
             <span>Recortar parte favorita (Estilo Historia):</span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {/* Selected Timestamp Range Pill */}
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/15 border border-amber-400/35 text-xs font-mono font-bold text-amber-300">
-              <Clock className="w-3.5 h-3.5" />
+            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-400/15 border border-amber-400/35 text-xs font-mono font-bold text-amber-300 whitespace-nowrap">
+              <Clock className="w-3.5 h-3.5 shrink-0" />
               <span>
                 {clipDuration > 0
                   ? `${formatSecondsToMmSs(startSeconds)} — ${formatSecondsToMmSs(endSeconds)}`
@@ -295,7 +295,7 @@ export default function MusicFragmentSelector({
             <button
               type="button"
               onClick={() => onPreviewPlayingChange(!isPreviewPlaying)}
-              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold transition-all cursor-pointer ${
+              className={`inline-flex items-center justify-center gap-1.5 min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
                 isPreviewPlaying
                   ? "bg-rose-500 text-white shadow-lg shadow-rose-500/25"
                   : "bg-emerald-500 hover:bg-emerald-400 text-zinc-950 shadow-lg shadow-emerald-500/20"
@@ -303,12 +303,12 @@ export default function MusicFragmentSelector({
             >
               {isPreviewPlaying ? (
                 <>
-                  <Pause className="w-3 h-3 fill-current" />
-                  <span>Detener prueba</span>
+                  <Pause className="w-3 h-3 fill-current shrink-0" />
+                  <span>Detener</span>
                 </>
               ) : (
                 <>
-                  <Play className="w-3 h-3 fill-current" />
+                  <Play className="w-3 h-3 fill-current shrink-0" />
                   <span>Probar fragmento</span>
                 </>
               )}
@@ -351,57 +351,70 @@ export default function MusicFragmentSelector({
             value={startSeconds}
             onChange={(e) => onStartSecondsChange(Number(e.target.value))}
             aria-label="Seleccionar segundo de inicio de la canción"
-            className="w-full mt-2.5 accent-amber-400 cursor-pointer h-1.5 bg-zinc-800 rounded-lg"
+            className="w-full mt-2.5 accent-amber-400 cursor-pointer h-2 bg-zinc-800 rounded-lg"
           />
 
-          <div className="flex items-center justify-between text-[10px] font-mono text-zinc-500 mt-1">
+          <div className="flex items-center justify-between gap-2 text-[10px] font-mono text-zinc-500 mt-1.5">
             <span>00:00</span>
-            <span>
+            <span className="hidden sm:inline text-center">
               {parsed.provider === "spotify"
                 ? "Nota: Sin sesión en Spotify web, el preview dura 00:30"
                 : "Arrastra para elegir dónde empieza el coro"}
             </span>
             <span>04:00</span>
           </div>
+          <p className="sm:hidden text-center text-[11px] text-zinc-400 mt-1">
+            {parsed.provider === "spotify"
+              ? "Sin sesión en Spotify web, el preview dura 00:30"
+              : "Arrastra la barra para elegir dónde empieza el coro"}
+          </p>
         </div>
 
         {/* Fine-Tune Second Controls + Clip Duration Selector */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-zinc-800/80">
-          <div className="flex items-center gap-1">
-            <span className="text-[11px] text-zinc-400 mr-1">Ajuste fino:</span>
-            {[
-              { label: "-5s", delta: -5 },
-              { label: "-1s", delta: -1 },
-              { label: "+1s", delta: 1 },
-              { label: "+5s", delta: 5 },
-            ].map((btn) => (
-              <button
-                key={btn.label}
-                type="button"
-                onClick={() => adjustStart(btn.delta)}
-                className="px-2 py-1 rounded-lg bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 text-[11px] font-mono text-zinc-300 transition-colors cursor-pointer"
-              >
-                {btn.label}
-              </button>
-            ))}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-2.5 border-t border-zinc-800/80">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-1.5">
+            <span className="text-[11px] font-medium text-zinc-400 sm:mr-1">
+              Ajuste fino:
+            </span>
+            <div className="grid grid-cols-4 sm:flex items-center gap-1.5">
+              {[
+                { label: "-5s", delta: -5 },
+                { label: "-1s", delta: -1 },
+                { label: "+1s", delta: 1 },
+                { label: "+5s", delta: 5 },
+              ].map((btn) => (
+                <button
+                  key={btn.label}
+                  type="button"
+                  onClick={() => adjustStart(btn.delta)}
+                  className="min-h-[36px] px-2.5 py-1.5 rounded-lg bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 text-xs font-mono text-zinc-200 transition-colors cursor-pointer"
+                >
+                  {btn.label}
+                </button>
+              ))}
+            </div>
           </div>
 
-          <div className="flex items-center gap-1">
-            <span className="text-[11px] text-zinc-400 mr-1">Duración:</span>
-            {CLIP_DURATIONS.map((dur) => (
-              <button
-                key={dur.label}
-                type="button"
-                onClick={() => onClipDurationChange(dur.value)}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer ${
-                  clipDuration === dur.value
-                    ? "bg-amber-400 text-zinc-950"
-                    : "bg-zinc-950 text-zinc-400 hover:text-zinc-200 border border-zinc-800"
-                }`}
-              >
-                {dur.label}
-              </button>
-            ))}
+          <div className="flex flex-col sm:flex-row sm:items-center gap-1.5">
+            <span className="text-[11px] font-medium text-zinc-400 sm:mr-1">
+              Duración:
+            </span>
+            <div className="grid grid-cols-2 sm:flex items-center gap-1.5">
+              {CLIP_DURATIONS.map((dur) => (
+                <button
+                  key={dur.label}
+                  type="button"
+                  onClick={() => onClipDurationChange(dur.value)}
+                  className={`min-h-[36px] px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                    clipDuration === dur.value
+                      ? "bg-amber-400 text-zinc-950"
+                      : "bg-zinc-950 text-zinc-300 hover:text-zinc-100 border border-zinc-800"
+                  }`}
+                >
+                  {dur.label}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       </div>

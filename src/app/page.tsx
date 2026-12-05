@@ -99,7 +99,7 @@ const WIZARD_STEPS: WizardStepMeta[] = [
     shortTitle: "Temática",
     title: "¿Qué estilo tendrá tu detalle?",
     subtitle:
-      "Elige la temática viral que mejor conecte con tu persona favorita. La tarjeta de la derecha cambiará al instante.",
+      "Elige la temática viral que mejor conecte con tu persona favorita. Tu vista previa cambiará al instante.",
   },
   {
     id: 2,
@@ -279,25 +279,25 @@ export default function BuilderDashboardPage() {
   };
 
   return (
-    <div className="relative min-h-screen flex flex-col bg-zinc-950 text-zinc-100">
+    <div className="relative min-h-screen flex flex-col bg-zinc-950 text-zinc-100 overflow-x-clip">
       {/* Animated Ambient Background with Aurora Orbs & Floating Theme Particles */}
       <AmbientBackground theme={theme} />
 
       {/* Top SaaS Navbar */}
       <header className="sticky top-0 z-30 border-b border-zinc-800/80 bg-zinc-950/85 backdrop-blur-xl">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4">
+          <div className="flex items-center shrink-0">
             <button
               type="button"
               onClick={() => setViewMode("home")}
-              className="flex items-center gap-3 text-left cursor-pointer group"
+              className="flex items-center gap-2 sm:gap-3 text-left cursor-pointer group"
             >
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 via-orange-500 to-rose-500 flex items-center justify-center text-zinc-950 shadow-lg shadow-orange-500/20 group-hover:scale-105 transition-transform">
-                <QrCode className="w-5 h-5 stroke-[2.5]" />
+              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-amber-400 via-orange-500 to-rose-500 flex items-center justify-center text-zinc-950 shadow-lg shadow-orange-500/20 group-hover:scale-105 transition-transform shrink-0">
+                <QrCode className="w-4 h-4 sm:w-5 sm:h-5 stroke-[2.5]" />
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="font-bold text-base tracking-tight text-white">
+                  <span className="font-bold text-sm sm:text-base tracking-tight text-white whitespace-nowrap">
                     Detalles<span className="text-amber-400">QR</span>
                   </span>
                   <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-zinc-800 text-zinc-300 border border-zinc-700">
@@ -311,15 +311,16 @@ export default function BuilderDashboardPage() {
             </button>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-2.5">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             {/* Recover QR Button (Always accessible in Navbar!) */}
             <button
               type="button"
               onClick={() => openPaymentModal("recover")}
-              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl border bg-zinc-900/90 hover:bg-zinc-800 border-zinc-800 text-zinc-200 text-xs font-semibold transition-all cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 h-9 w-9 sm:w-auto sm:px-3 rounded-xl border bg-zinc-900/90 hover:bg-zinc-800 border-zinc-800 text-zinc-200 text-xs font-semibold transition-all cursor-pointer shrink-0 whitespace-nowrap"
               title="Recuperar un QR ya pagado"
+              aria-label="Recuperar QR"
             >
-              <Search className="w-3.5 h-3.5 text-amber-400" />
+              <Search className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-amber-400 shrink-0" />
               <span className="hidden sm:inline">Recuperar QR</span>
             </button>
 
@@ -329,15 +330,16 @@ export default function BuilderDashboardPage() {
               onClick={() =>
                 setViewMode((prev) => (prev === "map" ? "home" : "map"))
               }
-              className={`inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
+              className={`inline-flex items-center justify-center gap-1.5 h-9 px-2.5 sm:px-3.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer shrink-0 whitespace-nowrap ${
                 viewMode === "map"
                   ? "bg-amber-400/15 border-amber-400/50 text-amber-300 shadow-lg shadow-amber-500/10"
                   : "bg-zinc-900/90 hover:bg-zinc-800 border-zinc-800 text-zinc-200"
               }`}
             >
-              <Globe2 className="w-3.5 h-3.5 text-amber-400" />
-              <span>Mapa de Parejas</span>
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
+              <Globe2 className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+              <span className="sm:hidden">Mapa</span>
+              <span className="hidden sm:inline">Mapa de Parejas</span>
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping shrink-0" />
             </button>
 
             {viewMode === "builder" ? (
@@ -345,7 +347,7 @@ export default function BuilderDashboardPage() {
                 <button
                   type="button"
                   onClick={() => setViewMode("home")}
-                  className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs font-medium text-zinc-300 transition-colors cursor-pointer"
+                  className="hidden sm:inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs font-medium text-zinc-300 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
                   <span>Inicio</span>
@@ -354,17 +356,20 @@ export default function BuilderDashboardPage() {
                 <button
                   type="button"
                   onClick={() => openPaymentModal("pay")}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 text-zinc-950 shadow-lg shadow-orange-500/20 hover:brightness-105 transition-all cursor-pointer"
+                  className="inline-flex items-center justify-center gap-1.5 sm:gap-2 h-9 px-3 sm:px-4 rounded-xl text-xs sm:text-sm font-bold bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 text-zinc-950 shadow-lg shadow-orange-500/20 hover:brightness-105 transition-all cursor-pointer shrink-0 whitespace-nowrap"
                 >
-                  <QrCode className="w-4 h-4" />
-                  <span>Activar QR ({activeThemeMeta.pricePen})</span>
+                  <QrCode className="w-4 h-4 shrink-0" />
+                  <span className="sm:hidden">Pagar</span>
+                  <span className="hidden sm:inline">
+                    Activar QR ({activeThemeMeta.pricePen})
+                  </span>
                 </button>
               </>
             ) : (
               <>
                 <Link
                   href="/d/demo-hotwheels"
-                  className="hidden md:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs font-medium text-zinc-300 transition-colors"
+                  className="hidden md:inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs font-medium text-zinc-300 transition-colors shrink-0 whitespace-nowrap"
                 >
                   <Sparkles className="w-3.5 h-3.5 text-amber-400" />
                   <span>Ver Demo Real</span>
@@ -373,13 +378,14 @@ export default function BuilderDashboardPage() {
                 <button
                   type="button"
                   onClick={() => handleStartBuilding()}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 text-zinc-950 shadow-lg shadow-orange-500/20 hover:scale-105 active:scale-95 transition-all cursor-pointer shimmer-btn"
+                  className="inline-flex items-center justify-center gap-1.5 sm:gap-2 h-9 px-3 sm:px-4 rounded-xl text-xs sm:text-sm font-bold bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 text-zinc-950 shadow-lg shadow-orange-500/20 hover:scale-105 active:scale-95 transition-all cursor-pointer shimmer-btn shrink-0 whitespace-nowrap"
                 >
                   <Sparkles
-                    className="w-4 h-4 animate-spin"
+                    className="w-3.5 h-3.5 sm:w-4 sm:h-4 animate-spin shrink-0"
                     style={{ animationDuration: "6s" }}
                   />
-                  <span>Crear Detalle</span>
+                  <span className="sm:hidden">Crear</span>
+                  <span className="hidden sm:inline">Crear Detalle</span>
                 </button>
               </>
             )}
@@ -395,7 +401,7 @@ export default function BuilderDashboardPage() {
           onStartBuilding={(initialTheme) => handleStartBuilding(initialTheme)}
         />
       ) : viewMode === "home" ? (
-        <main className="relative z-10 flex-1 animate-in fade-in duration-500">
+        <main className="relative z-10 flex-1 pb-20 sm:pb-8 animate-in fade-in duration-500">
           {/* HERO SECTION */}
           <section className="relative overflow-hidden py-10 sm:py-16 lg:py-20 border-b border-zinc-900">
             {/* Ambient background glows */}
@@ -476,20 +482,29 @@ export default function BuilderDashboardPage() {
 
                 {/* Right Hero Interactive Phone Showcase */}
                 <div className="lg:col-span-5 flex flex-col items-center">
-                  <div className="mb-3 flex items-center gap-1.5 text-xs text-zinc-400">
-                    {/* <span>Prueba cambiar de temática en vivo:</span> */}
+                  <div className="mb-3.5 flex items-center justify-center gap-1.5 w-full max-w-sm">
                     {THEME_LIST.map((item) => (
                       <button
                         key={item.id}
                         type="button"
                         onClick={() => handleSelectTheme(item.id)}
-                        className={`px-2.5 py-1 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
+                        className={`px-2.5 sm:px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold border transition-all cursor-pointer whitespace-nowrap ${
                           theme === item.id
                             ? "bg-zinc-100 text-zinc-950 border-white shadow"
                             : "bg-zinc-900 text-zinc-400 border-zinc-800 hover:text-zinc-200"
                         }`}
                       >
-                        {item.emoji} {item.name}
+                        {item.emoji}{" "}
+                        {item.id === "flores" ? (
+                          <>
+                            <span className="sm:hidden">Flores</span>
+                            <span className="hidden sm:inline">
+                              Flores Amarillas
+                            </span>
+                          </>
+                        ) : (
+                          item.name
+                        )}
                       </button>
                     ))}
                   </div>
@@ -689,7 +704,7 @@ export default function BuilderDashboardPage() {
           </div>
 
           {/* Main Split Workspace */}
-          <main className="relative z-10 flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-10 animate-in fade-in duration-300">
+          <main className="relative z-10 flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 pt-5 pb-28 lg:py-10 animate-in fade-in duration-300">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
               {/* LEFT COLUMN: Dynamic Multi-Step Wizard Window */}
               <section
@@ -698,23 +713,27 @@ export default function BuilderDashboardPage() {
                 }`}
               >
                 {/* Wizard Container Card */}
-                <div className="rounded-[32px] bg-zinc-900/75 border border-zinc-800/90 shadow-[0_25px_70px_-20px_rgba(0,0,0,0.8)] overflow-hidden backdrop-blur-xl">
+                <div className="rounded-[28px] sm:rounded-[32px] bg-zinc-900/75 border border-zinc-800/90 shadow-[0_25px_70px_-20px_rgba(0,0,0,0.8)] overflow-hidden backdrop-blur-xl">
                   {/* Top Stepper Bar */}
-                  <div className="p-5 sm:px-8 sm:pt-7 sm:pb-5 border-b border-zinc-800/80 bg-zinc-950/50 space-y-4">
+                  <div className="p-4 sm:px-8 sm:pt-7 sm:pb-5 border-b border-zinc-800/80 bg-zinc-950/50 space-y-3.5">
                     <div className="flex items-center justify-between gap-2">
-                      <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/25 text-amber-300 text-xs font-semibold">
-                        <Sparkles className="w-3.5 h-3.5" />
+                      <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/25 text-amber-300 text-xs font-semibold">
+                        <Sparkles className="w-3.5 h-3.5 shrink-0" />
                         <span>
                           Paso {currentStep} de {totalSteps}
+                          <span className="sm:hidden">
+                            {" "}
+                            • {stepMeta.shortTitle}
+                          </span>
                         </span>
                       </div>
 
-                      <span className="text-xs font-mono text-zinc-400">
+                      <span className="text-xs font-mono text-zinc-400 shrink-0">
                         {progressPercent}% completado
                       </span>
                     </div>
 
-                    {/* Interactive Step Pills */}
+                    {/* Interactive Step Pills (Compact circles on mobile, full labels on sm+) */}
                     <div className="grid grid-cols-5 gap-1.5 sm:gap-2">
                       {WIZARD_STEPS.map((step) => {
                         const isActive = step.id === currentStep;
@@ -728,7 +747,8 @@ export default function BuilderDashboardPage() {
                               ambientAudio.playWhooshSound();
                               setCurrentStep(step.id);
                             }}
-                            className={`group flex flex-col items-start gap-1.5 p-2 rounded-xl border text-left transition-all cursor-pointer ${
+                            title={`Paso ${step.id}: ${step.shortTitle}`}
+                            className={`group flex flex-col items-center sm:items-start justify-center gap-1.5 py-2 px-1.5 sm:p-2 rounded-xl border text-center sm:text-left transition-all cursor-pointer ${
                               isActive
                                 ? "bg-zinc-900 border-amber-400/60 shadow-sm"
                                 : isCompleted
@@ -736,9 +756,9 @@ export default function BuilderDashboardPage() {
                                   : "bg-zinc-950/40 border-zinc-800/70 hover:border-zinc-700"
                             }`}
                           >
-                            <div className="flex items-center justify-between w-full">
+                            <div className="flex items-center justify-center sm:justify-between w-full">
                               <span
-                                className={`w-5 h-5 rounded-full text-[10px] font-bold flex items-center justify-center transition-colors ${
+                                className={`w-6 h-6 sm:w-5 sm:h-5 rounded-full text-[11px] sm:text-[10px] font-bold flex items-center justify-center transition-colors ${
                                   isActive
                                     ? "bg-amber-400 text-zinc-950"
                                     : isCompleted
@@ -754,7 +774,7 @@ export default function BuilderDashboardPage() {
                               </span>
                             </div>
                             <span
-                              className={`text-[11px] font-semibold truncate w-full ${
+                              className={`hidden sm:block text-[11px] font-semibold truncate w-full ${
                                 isActive
                                   ? "text-zinc-100"
                                   : isCompleted
@@ -781,7 +801,7 @@ export default function BuilderDashboardPage() {
                   {/* Dynamic Step Window Content */}
                   <div
                     key={currentStep}
-                    className="p-6 sm:p-8 min-h-[370px] flex flex-col justify-between animate-in fade-in slide-in-from-right-4 duration-300"
+                    className="p-4 sm:p-8 min-h-[370px] flex flex-col justify-between animate-in fade-in slide-in-from-right-4 duration-300"
                   >
                     <div className="space-y-6">
                       {/* Step Title & Subtitle */}
@@ -983,7 +1003,7 @@ export default function BuilderDashboardPage() {
 
                           <div className="rounded-2xl bg-amber-500/5 border border-amber-500/20 px-4 py-3 flex items-center justify-between text-xs text-amber-200/90">
                             <span>
-                              💡 Mira el celular a la derecha: ya dice{" "}
+                              💡 Mira tu vista previa: ya dice{" "}
                               <strong>
                                 {senderName.trim() || "Remitente"} &amp;{" "}
                                 {recipientName.trim() || "Destinatario"}
@@ -1033,11 +1053,11 @@ export default function BuilderDashboardPage() {
                             className="w-full rounded-2xl bg-zinc-950 border border-zinc-800 p-4 text-base font-serif italic text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:ring-2 focus:ring-amber-400/50 focus:border-amber-400/50 transition-all resize-none leading-relaxed"
                           />
 
-                          <div className="flex items-center justify-between text-xs text-zinc-500">
+                          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs text-zinc-500">
                             <span>
                               Se muestra con tipografía elegante en la tarjeta.
                             </span>
-                            <span className="tabular-nums font-mono">
+                            <span className="tabular-nums font-mono shrink-0">
                               {message.length}/260 caracteres
                             </span>
                           </div>
@@ -1262,14 +1282,14 @@ export default function BuilderDashboardPage() {
                     </div>
 
                     {/* Wizard Footer Navigation (Anterior / Siguiente) */}
-                    <div className="mt-8 pt-5 border-t border-zinc-800/80 flex items-center justify-between gap-4">
+                    <div className="mt-8 pt-5 border-t border-zinc-800/80 flex items-center justify-between gap-3">
                       <button
                         type="button"
                         onClick={goPrev}
                         disabled={currentStep === 1}
-                        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-zinc-800 bg-zinc-950 hover:bg-zinc-800 text-xs sm:text-sm font-semibold text-zinc-300 disabled:opacity-35 disabled:pointer-events-none transition-all cursor-pointer"
+                        className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2.5 rounded-xl border border-zinc-700/80 bg-zinc-950 hover:bg-zinc-800 text-xs sm:text-sm font-semibold text-zinc-200 disabled:opacity-45 disabled:pointer-events-none transition-all cursor-pointer whitespace-nowrap"
                       >
-                        <ArrowLeft className="w-4 h-4" />
+                        <ArrowLeft className="w-4 h-4 shrink-0" />
                         <span>Anterior</span>
                       </button>
 
@@ -1277,23 +1297,27 @@ export default function BuilderDashboardPage() {
                         <button
                           type="button"
                           onClick={goNext}
-                          className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-zinc-100 hover:bg-white text-zinc-950 shadow-lg transition-all hover:translate-x-0.5 cursor-pointer"
+                          className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 sm:px-6 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-zinc-100 hover:bg-white text-zinc-950 shadow-lg transition-all hover:translate-x-0.5 cursor-pointer whitespace-nowrap"
                         >
-                          <span>
+                          <span className="sm:hidden">Siguiente</span>
+                          <span className="hidden sm:inline">
                             Siguiente:{" "}
                             {WIZARD_STEPS[currentStep]?.shortTitle ||
                               "Continuar"}
                           </span>
-                          <ArrowRight className="w-4 h-4" />
+                          <ArrowRight className="w-4 h-4 shrink-0" />
                         </button>
                       ) : (
                         <button
                           type="button"
                           onClick={() => openPaymentModal("pay")}
-                          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-emerald-500 hover:bg-emerald-400 text-zinc-950 shadow-lg shadow-emerald-500/20 transition-all cursor-pointer"
+                          className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 sm:px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-emerald-500 hover:bg-emerald-400 text-zinc-950 shadow-lg shadow-emerald-500/20 transition-all cursor-pointer whitespace-nowrap"
                         >
-                          <Sparkles className="w-4 h-4" />
-                          <span>Confirmar y Generar QR</span>
+                          <Sparkles className="w-4 h-4 shrink-0" />
+                          <span className="sm:hidden">Generar QR</span>
+                          <span className="hidden sm:inline">
+                            Confirmar y Generar QR
+                          </span>
                         </button>
                       )}
                     </div>

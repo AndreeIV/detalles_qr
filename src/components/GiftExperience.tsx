@@ -150,7 +150,7 @@ export default function GiftExperience({
     return (
       <div
         className={`relative flex flex-col items-center justify-center text-center px-6 ${
-          inMockup ? "min-h-[590px] py-8" : "min-h-dvh py-12"
+          inMockup ? "min-h-[590px] py-8" : "flex-1 pt-20 pb-10"
         } bg-zinc-950 overflow-hidden select-none`}
       >
         {/* Ambient Pulsing Glow */}
@@ -224,7 +224,9 @@ export default function GiftExperience({
   return (
     <div
       className={`relative flex flex-col items-center justify-center ${
-        inMockup ? "min-h-[590px] p-3.5" : "min-h-dvh px-4 py-8 sm:py-12"
+        inMockup
+          ? "min-h-[590px] p-3.5"
+          : "flex-1 px-4 pt-20 pb-14 sm:pt-20 sm:pb-12"
       } bg-zinc-950`}
     >
       <div className="w-full max-w-md animate-in fade-in zoom-in-95 duration-500">
@@ -244,7 +246,7 @@ export default function GiftExperience({
               setPlaying(false);
               setUnlocked(false);
             }}
-            className="inline-flex items-center gap-1.5 text-xs text-zinc-500 hover:text-zinc-300 transition-colors py-1.5 px-3 rounded-full hover:bg-zinc-900 cursor-pointer"
+            className="inline-flex items-center gap-1.5 min-h-[38px] text-xs text-zinc-400 hover:text-zinc-200 transition-colors py-2 px-4 rounded-full hover:bg-zinc-900 cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span>Ver pantalla de apertura</span>

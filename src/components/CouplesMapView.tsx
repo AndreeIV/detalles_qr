@@ -779,30 +779,30 @@ export default function CouplesMapView({
       : null;
 
   return (
-    <main className="relative z-10 flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-7 animate-in fade-in duration-500">
+    <main className="relative z-10 flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 pt-6 pb-24 sm:py-10 space-y-6 sm:space-y-7 animate-in fade-in duration-500">
       {/* Header & Live Metrics */}
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 sm:gap-6">
         <div className="space-y-2.5 max-w-2xl">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-500/10 border border-purple-500/30 text-purple-300 text-xs font-semibold">
-            <Network className="w-3.5 h-3.5 text-purple-400" />
+            <Network className="w-3.5 h-3.5 text-purple-400 shrink-0" />
             <span>Red Neuronal 3D Interactiva • En vivo desde Supabase</span>
           </div>
-          <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-white flex items-center gap-3">
-            <Orbit className="w-8 h-8 text-amber-400 shrink-0" />
+          <h1 className="text-2xl sm:text-4xl font-black tracking-tight text-white flex items-center gap-2.5 sm:gap-3">
+            <Orbit className="w-7 h-7 sm:w-8 sm:h-8 text-amber-400 shrink-0" />
             <span>Constelación Neuronal de Parejas</span>
           </h1>
-          <p className="text-sm text-zinc-400 leading-relaxed">
+          <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed">
             Explora nuestra galaxia estilo Obsidian en 3D: gira la red con el
             mouse o tu dedo, acércate con zoom y toca cualquier nodo luminoso
             para revelar su historia, ciudad y días juntos.
           </p>
         </div>
 
-        {/* 3 Live Counter Cards */}
-        <div className="grid grid-cols-3 gap-3 shrink-0">
-          <div className="rounded-2xl bg-zinc-900/80 border border-zinc-800 px-4 py-3">
+        {/* 3 Live Counter Cards (2+1 balanced grid on mobile so Récord never truncates!) */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3 shrink-0">
+          <div className="rounded-2xl bg-zinc-900/80 border border-zinc-800 px-3.5 sm:px-4 py-3">
             <div className="flex items-center gap-1.5 text-xs text-zinc-400">
-              <Users className="w-3.5 h-3.5 text-amber-400" />
+              <Users className="w-3.5 h-3.5 text-amber-400 shrink-0" />
               <span>Nodos Activos</span>
             </div>
             <p className="text-xl sm:text-2xl font-black text-white mt-0.5 tabular-nums">
@@ -810,9 +810,9 @@ export default function CouplesMapView({
             </p>
           </div>
 
-          <div className="rounded-2xl bg-zinc-900/80 border border-zinc-800 px-4 py-3">
+          <div className="rounded-2xl bg-zinc-900/80 border border-zinc-800 px-3.5 sm:px-4 py-3">
             <div className="flex items-center gap-1.5 text-xs text-zinc-400">
-              <Heart className="w-3.5 h-3.5 text-rose-400 fill-rose-400" />
+              <Heart className="w-3.5 h-3.5 text-rose-400 fill-rose-400 shrink-0" />
               <span>Días sumados</span>
             </div>
             <p className="text-xl sm:text-2xl font-black text-rose-300 mt-0.5 tabular-nums">
@@ -820,12 +820,12 @@ export default function CouplesMapView({
             </p>
           </div>
 
-          <div className="rounded-2xl bg-zinc-900/80 border border-zinc-800 px-4 py-3">
+          <div className="col-span-2 sm:col-span-1 rounded-2xl bg-zinc-900/80 border border-zinc-800 px-3.5 sm:px-4 py-3 flex sm:block items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 text-xs text-zinc-400">
-              <Trophy className="w-3.5 h-3.5 text-emerald-400" />
-              <span>Récord</span>
+              <Trophy className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+              <span>Récord juntos</span>
             </div>
-            <p className="text-xs sm:text-sm font-bold text-emerald-300 mt-1 truncate">
+            <p className="text-sm font-bold text-emerald-300 sm:mt-1 truncate">
               {topCouple
                 ? `${topCouple.senderName} & ${topCouple.recipientName}`
                 : "—"}
@@ -844,7 +844,7 @@ export default function CouplesMapView({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Busca un nodo por nombre o ciudad (ej. Andree, Paula, Lima)..."
-            className="w-full rounded-xl bg-zinc-950 border border-zinc-800 pl-10 pr-4 py-2 text-xs sm:text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-amber-400/50"
+            className="w-full rounded-xl bg-zinc-950 border border-zinc-800 pl-10 pr-4 py-2.5 text-xs sm:text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-amber-400/50"
           />
         </div>
 
@@ -853,7 +853,7 @@ export default function CouplesMapView({
           <button
             type="button"
             onClick={() => setThemeFilter("all")}
-            className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+            className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
               themeFilter === "all"
                 ? "bg-zinc-100 text-zinc-950 shadow"
                 : "bg-zinc-950 text-zinc-400 hover:text-zinc-200 border border-zinc-800"
@@ -867,13 +867,13 @@ export default function CouplesMapView({
               key={t.id}
               type="button"
               onClick={() => setThemeFilter(t.id)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+              className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
                 themeFilter === t.id
                   ? "bg-zinc-100 text-zinc-950 shadow"
                   : "bg-zinc-950 text-zinc-400 hover:text-zinc-200 border border-zinc-800"
               }`}
             >
-              {t.emoji} {t.name}
+              {t.emoji} {t.id === "flores" ? "Flores" : t.name}
             </button>
           ))}
 
@@ -881,10 +881,10 @@ export default function CouplesMapView({
             type="button"
             onClick={loadCouples}
             title="Actualizar nodos desde Supabase"
-            className="p-2 rounded-xl bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 text-zinc-400 hover:text-white transition-colors cursor-pointer"
+            className="w-9 h-9 flex items-center justify-center rounded-xl bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 text-zinc-400 hover:text-white transition-colors cursor-pointer shrink-0"
           >
             <RefreshCw
-              className={`w-3.5 h-3.5 ${isLoading ? "animate-spin text-amber-400" : ""}`}
+              className={`w-4 h-4 ${isLoading ? "animate-spin text-amber-400" : ""}`}
             />
           </button>
         </div>
@@ -893,23 +893,21 @@ export default function CouplesMapView({
       {/* Main Split: 3D Obsidian Neural Graph Canvas (Left 7 cols) + Inspector & List (Right 5 cols) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* LEFT: 3D Interactive Obsidian Neural Canvas */}
-        <div className="lg:col-span-7 rounded-[32px] bg-zinc-900/80 border border-zinc-800/90 p-3.5 sm:p-5 shadow-2xl overflow-hidden flex flex-col gap-3.5">
+        <div className="lg:col-span-7 rounded-[28px] sm:rounded-[32px] bg-zinc-900/80 border border-zinc-800/90 p-3.5 sm:p-5 shadow-2xl overflow-hidden flex flex-col gap-3.5">
           {/* Top Canvas Toolbar (Never overlaps on mobile!) */}
-          <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
             <div className="inline-flex items-center gap-2 text-xs text-zinc-300">
               <Move3d className="w-4 h-4 text-amber-400 shrink-0" />
-              <span className="truncate">
-                Gira en 3D y toca cualquier punto luminoso
-              </span>
+              <span>Gira en 3D y toca cualquier punto luminoso</span>
             </div>
 
-            {/* 3D Camera Controls (Zoom In, Zoom Out, Auto-Orbit, Reset) */}
+            {/* 3D Camera Controls (36x36 comfortable touch targets on mobile) */}
             <div className="flex items-center gap-1 bg-zinc-950/90 border border-zinc-800 p-1 rounded-xl shadow">
               <button
                 type="button"
                 onClick={() => handleZoom(0.25)}
                 title="Acercar (Zoom In)"
-                className="p-1.5 rounded-lg hover:bg-zinc-800 text-zinc-300 hover:text-white transition-colors cursor-pointer"
+                className="w-9 h-9 flex items-center justify-center rounded-lg hover:bg-zinc-800 text-zinc-300 hover:text-white transition-colors cursor-pointer"
               >
                 <ZoomIn className="w-4 h-4" />
               </button>
@@ -920,7 +918,7 @@ export default function CouplesMapView({
                 type="button"
                 onClick={() => handleZoom(-0.25)}
                 title="Alejar (Zoom Out)"
-                className="p-1.5 rounded-lg hover:bg-zinc-800 text-zinc-300 hover:text-white transition-colors cursor-pointer"
+                className="w-9 h-9 flex items-center justify-center rounded-lg hover:bg-zinc-800 text-zinc-300 hover:text-white transition-colors cursor-pointer"
               >
                 <ZoomOut className="w-4 h-4" />
               </button>
@@ -928,7 +926,7 @@ export default function CouplesMapView({
                 type="button"
                 onClick={() => setAutoRotate((v) => !v)}
                 title="Alternar giro automático 3D"
-                className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                className={`w-9 h-9 flex items-center justify-center rounded-lg transition-colors cursor-pointer ${
                   autoRotate
                     ? "bg-amber-400/20 text-amber-300"
                     : "hover:bg-zinc-800 text-zinc-400"
@@ -940,7 +938,7 @@ export default function CouplesMapView({
                 type="button"
                 onClick={handleResetCamera}
                 title="Centrar cámara 3D"
-                className="p-1.5 rounded-lg hover:bg-zinc-800 text-zinc-300 hover:text-white transition-colors cursor-pointer"
+                className="w-9 h-9 flex items-center justify-center rounded-lg hover:bg-zinc-800 text-zinc-300 hover:text-white transition-colors cursor-pointer"
               >
                 <Maximize2 className="w-4 h-4" />
               </button>
@@ -998,13 +996,15 @@ export default function CouplesMapView({
                       </span>
                     )}
                   </div>
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-zinc-400">
-                    <span className="inline-flex items-center gap-1 text-zinc-200 font-medium">
+                  <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-y-0.5 sm:gap-x-2 text-[11px] text-zinc-400">
+                    <span className="inline-flex items-center gap-1 text-zinc-200 font-medium truncate">
                       <MapPin className="w-3 h-3 text-amber-400 shrink-0" />
-                      {activeCouple.city}
+                      <span className="truncate">{activeCouple.city}</span>
                     </span>
-                    <span>•</span>
-                    <span>{THEMES[activeCouple.theme].name}</span>
+                    <span className="hidden sm:inline">•</span>
+                    <span className="text-zinc-400">
+                      {THEMES[activeCouple.theme].name}
+                    </span>
                     <span className="hidden sm:inline">•</span>
                     <span className="hidden sm:inline">
                       Inicio: {activeCouple.startDate}
@@ -1079,9 +1079,9 @@ export default function CouplesMapView({
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <span className="text-2xl shrink-0">{meta.emoji}</span>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5">
-                          <p className="text-sm font-bold text-zinc-100 truncate">
+                      <div className="min-w-0 flex-1 space-y-0.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <p className="text-sm font-bold text-zinc-100 leading-snug">
                             {item.senderName} &amp; {item.recipientName}
                           </p>
                           {item.isLiveFromDb && (
@@ -1090,8 +1090,11 @@ export default function CouplesMapView({
                             </span>
                           )}
                         </div>
-                        <p className="text-[11px] text-zinc-400 truncate mt-0.5">
-                          📍 {item.city} • Desde {item.startDate}
+                        <p className="text-[11px] text-zinc-400 leading-snug">
+                          📍 {item.city}{" "}
+                          <span className="text-zinc-500 whitespace-nowrap">
+                            • {item.startDate}
+                          </span>
                         </p>
                       </div>
                     </div>
@@ -1115,10 +1118,13 @@ export default function CouplesMapView({
             <button
               type="button"
               onClick={() => onStartBuilding()}
-              className="w-full py-3.5 px-5 rounded-2xl font-bold text-sm bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 text-zinc-950 shadow-xl shadow-orange-500/20 hover:brightness-105 transition-all flex items-center justify-center gap-2 cursor-pointer shimmer-btn"
+              className="w-full min-h-[48px] py-3.5 px-4 rounded-2xl font-bold text-xs sm:text-sm bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 text-zinc-950 shadow-xl shadow-orange-500/20 hover:brightness-105 transition-all flex items-center justify-center gap-2 cursor-pointer shimmer-btn whitespace-nowrap"
             >
-              <Sparkles className="w-4 h-4" />
-              <span>¡Conectar nuestra historia a la Red 3D!</span>
+              <Sparkles className="w-4 h-4 shrink-0" />
+              <span className="sm:hidden">¡Conectar nuestra historia!</span>
+              <span className="hidden sm:inline">
+                ¡Conectar nuestra historia a la Red 3D!
+              </span>
             </button>
           </div>
         </div>

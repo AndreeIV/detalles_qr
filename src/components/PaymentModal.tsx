@@ -578,49 +578,51 @@ export default function PaymentModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200"
       role="dialog"
       aria-modal="true"
       aria-labelledby="payment-modal-title"
     >
-      <div className="relative w-full max-w-md rounded-3xl bg-zinc-900 border border-zinc-800 shadow-2xl overflow-hidden text-zinc-100 max-h-[92vh] overflow-y-auto no-scrollbar">
+      <div className="relative w-full max-w-md rounded-3xl bg-zinc-900 border border-zinc-800 shadow-2xl overflow-hidden text-zinc-100 max-h-[92dvh] overflow-y-auto no-scrollbar">
         {/* Close Button */}
         <button
           type="button"
           onClick={handleResetAndClose}
           aria-label="Cerrar modal"
-          className="absolute top-4 right-4 z-10 p-2 rounded-full bg-zinc-800/80 text-zinc-400 hover:text-white hover:bg-zinc-700 transition-colors cursor-pointer"
+          className="absolute top-3.5 right-3.5 z-10 w-9 h-9 flex items-center justify-center rounded-full bg-zinc-800/90 text-zinc-300 hover:text-white hover:bg-zinc-700 transition-colors cursor-pointer"
         >
           <X className="w-4 h-4" />
         </button>
 
         {!confirmedSlug ? (
-          <div className="p-6 space-y-5">
+          <div className="p-4 sm:p-6 space-y-4 sm:space-y-5">
             {/* Top Mode Switcher: New Payment vs Recover Existing QR */}
-            <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-zinc-950 border border-zinc-800 mr-8">
+            <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-zinc-950 border border-zinc-800 mr-10">
               <button
                 type="button"
                 onClick={() => setModalTab("pay")}
-                className={`py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+                className={`py-2.5 px-2 sm:px-3 rounded-xl text-[11px] sm:text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap ${
                   modalTab === "pay"
                     ? "bg-zinc-800 text-white shadow"
                     : "text-zinc-400 hover:text-zinc-200"
                 }`}
               >
-                <QrCode className="w-3.5 h-3.5 text-amber-400" />
-                <span>Activar Nuevo QR</span>
+                <QrCode className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                <span className="sm:hidden">Activar QR</span>
+                <span className="hidden sm:inline">Activar Nuevo QR</span>
               </button>
               <button
                 type="button"
                 onClick={() => setModalTab("recover")}
-                className={`py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+                className={`py-2.5 px-2 sm:px-3 rounded-xl text-[11px] sm:text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap ${
                   modalTab === "recover"
                     ? "bg-zinc-800 text-white shadow"
                     : "text-zinc-400 hover:text-zinc-200"
                 }`}
               >
-                <Search className="w-3.5 h-3.5 text-emerald-400" />
-                <span>Recuperar mi QR</span>
+                <Search className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                <span className="sm:hidden">Recuperar QR</span>
+                <span className="hidden sm:inline">Recuperar mi QR</span>
               </button>
             </div>
 
@@ -716,13 +718,13 @@ export default function PaymentModal({
                   </div>
 
                   {/* Yape Official Payment Box (Real QR Image + Number + Holder) */}
-                  <div className="rounded-2xl p-4 border bg-[#742384]/15 border-[#a855f7]/40 space-y-3">
-                    <div className="flex items-center justify-between">
+                  <div className="rounded-2xl p-3.5 sm:p-4 border bg-[#742384]/15 border-[#a855f7]/40 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
                       <span className="inline-flex items-center gap-1.5 text-xs font-bold text-purple-200">
-                        <span className="w-2 h-2 rounded-full bg-[#00d2b4]" />
+                        <span className="w-2 h-2 rounded-full bg-[#00d2b4] shrink-0" />
                         <span>Paso 1: Yapea el monto exacto</span>
                       </span>
-                      <span className="text-2xl font-black text-white">
+                      <span className="text-xl sm:text-2xl font-black text-white whitespace-nowrap shrink-0">
                         {themeMeta.pricePen}
                       </span>
                     </div>
@@ -748,14 +750,14 @@ export default function PaymentModal({
                         <p className="text-[10px] uppercase tracking-wider text-purple-300 font-bold">
                           Escanea el QR o yapea al número
                         </p>
-                        <div className="flex items-center justify-center sm:justify-between gap-2">
-                          <span className="font-mono text-sm sm:text-base font-bold text-zinc-50 tracking-wide whitespace-nowrap">
+                        <div className="flex items-center justify-center sm:justify-between gap-2.5">
+                          <span className="font-mono text-base font-bold text-zinc-50 tracking-wide whitespace-nowrap">
                             {YAPE_CONFIG.phoneDisplay}
                           </span>
                           <button
                             type="button"
                             onClick={handleCopyPhone}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#742384]/40 hover:bg-[#742384]/60 border border-purple-500/40 text-xs font-semibold text-purple-100 transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1.5 rounded-lg bg-[#742384]/40 hover:bg-[#742384]/60 border border-purple-500/40 text-xs font-semibold text-purple-100 transition-colors cursor-pointer shrink-0"
                           >
                             {copiedPhone ? (
                               <>
@@ -892,19 +894,22 @@ export default function PaymentModal({
                     type="button"
                     disabled={isConfirming}
                     onClick={handleConfirmPayment}
-                    className="w-full py-3.5 px-5 rounded-2xl font-bold text-sm bg-gradient-to-r from-[#742384] via-purple-600 to-fuchsia-600 hover:brightness-110 text-white shadow-lg shadow-purple-900/40 flex items-center justify-center gap-2 transition-all disabled:opacity-60 cursor-pointer"
+                    className="w-full min-h-[48px] py-3.5 px-4 rounded-2xl font-bold text-xs sm:text-sm bg-gradient-to-r from-[#742384] via-purple-600 to-fuchsia-600 hover:brightness-110 text-white shadow-lg shadow-purple-900/40 flex items-center justify-center gap-2 transition-all disabled:opacity-60 cursor-pointer whitespace-nowrap"
                   >
                     {isConfirming ? (
                       <>
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        <span>
-                          Subiendo comprobante y registrando pedido...
-                        </span>
+                        <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                        <span>Subiendo comprobante...</span>
                       </>
                     ) : (
                       <>
-                        <ShieldCheck className="w-4 h-4" />
-                        <span>Enviar Comprobante • Solicitar Activación</span>
+                        <ShieldCheck className="w-4 h-4 shrink-0" />
+                        <span className="sm:hidden">
+                          Enviar Comprobante • Activar
+                        </span>
+                        <span className="hidden sm:inline">
+                          Enviar Comprobante • Solicitar Activación
+                        </span>
                       </>
                     )}
                   </button>

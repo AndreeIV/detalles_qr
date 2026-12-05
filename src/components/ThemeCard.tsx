@@ -81,7 +81,7 @@ export default function ThemeCard({
               />
               {/* Plastic Blister Gloss Reflection */}
               <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/10 to-white/25 pointer-events-none" />
-              <div className="absolute bottom-2 right-2 px-2 py-0.5 rounded bg-red-600/95 border border-yellow-300/70 text-[10px] font-black italic tracking-wider uppercase shadow">
+              <div className="absolute top-2 right-2 px-2 py-0.5 rounded bg-red-600/95 border border-yellow-300/70 text-[10px] font-black italic tracking-wider uppercase shadow">
                 SERIE #01
               </div>
             </div>
@@ -624,9 +624,7 @@ function MusicPlayerBar({
         <div className="flex items-center gap-1.5 text-[11px] font-semibold text-zinc-100 truncate">
           <Music className="w-3 h-3 shrink-0 opacity-80" />
           <span className="truncate">
-            {isPlaying
-              ? "🎵 Reproduciendo canción especial"
-              : "🎵 Canción en pausa"}
+            {isPlaying ? "Reproduciendo canción especial" : "Canción en pausa"}
           </span>
         </div>
         <p className="text-[10px] text-zinc-400 truncate mt-0.5">{songLabel}</p>

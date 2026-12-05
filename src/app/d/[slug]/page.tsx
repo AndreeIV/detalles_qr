@@ -98,23 +98,23 @@ function RecipientExperienceContent() {
     !isDemoRoute && !isLoadingGift && !isGiftApproved(gift);
 
   return (
-    <div className="relative min-h-dvh bg-zinc-950 text-zinc-100 flex flex-col">
+    <div className="relative min-h-dvh bg-zinc-950 text-zinc-100 flex flex-col overflow-x-clip">
       <AmbientBackground theme={gift.theme} />
 
       {/* Subtle Top Bar for SaaS Viral Loop */}
-      <div className="fixed top-3 left-3 right-3 z-40 flex items-center justify-between pointer-events-none">
+      <div className="fixed top-3 left-3 right-3 z-40 flex items-center justify-between gap-2 pointer-events-none">
         <Link
           href="/"
-          className="pointer-events-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-zinc-900/80 hover:bg-zinc-800 border border-zinc-800 text-xs font-medium text-zinc-300 backdrop-blur-md shadow-lg transition-colors"
+          className="pointer-events-auto inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-2 rounded-full bg-zinc-900/85 hover:bg-zinc-800 border border-zinc-800 text-xs font-medium text-zinc-200 backdrop-blur-md shadow-lg transition-colors whitespace-nowrap"
         >
-          <ArrowLeft className="w-3.5 h-3.5" />
+          <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
           <span>Crear el mío</span>
         </Link>
 
         {/* ONLY shown on /d/demo-* routes so visitors can preview all 3 styles, hidden on real customer gifts! */}
         {isDemoRoute && (
-          <div className="pointer-events-auto inline-flex items-center gap-1 p-1 pl-2.5 rounded-full bg-zinc-900/85 border border-zinc-800 backdrop-blur-md shadow-lg">
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-amber-400 mr-1">
+          <div className="pointer-events-auto inline-flex items-center gap-1 p-1 pl-3 rounded-full bg-zinc-900/90 border border-zinc-800 backdrop-blur-md shadow-lg">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-amber-400 mr-0.5">
               Demo:
             </span>
             {(["hotwheels", "flores", "aniversario"] as ThemeId[]).map((id) => (
@@ -123,10 +123,10 @@ function RecipientExperienceContent() {
                 type="button"
                 onClick={() => handleQuickDemoTheme(id)}
                 title={`Probar estilo ${THEMES[id].name}`}
-                className={`w-7 h-7 rounded-full text-sm flex items-center justify-center transition-all cursor-pointer ${
+                className={`w-9 h-9 rounded-full text-base flex items-center justify-center transition-all cursor-pointer ${
                   gift.theme === id
                     ? "bg-zinc-100 scale-105 shadow"
-                    : "opacity-60 hover:opacity-100"
+                    : "opacity-65 hover:opacity-100"
                 }`}
               >
                 {THEMES[id].emoji}
@@ -220,7 +220,7 @@ function RecipientExperienceContent() {
       </main>
 
       {/* Subtle SaaS Footer */}
-      <footer className="py-4 px-4 text-center border-t border-zinc-900/80 bg-zinc-950">
+      <footer className="py-4 pl-16 pr-4 sm:px-4 text-center border-t border-zinc-900/80 bg-zinc-950">
         <Link
           href="/"
           className="inline-flex items-center gap-1.5 text-xs text-zinc-500 hover:text-amber-300 transition-colors"
