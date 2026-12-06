@@ -186,3 +186,80 @@ body {
 .animate-click-rect {
   animation: click-rect-burst 0.46s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
+
+/* Emotional heartbeat pulse for romantic seals & icons */
+@keyframes heartbeat-soft {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  14% {
+    transform: scale(1.18);
+  }
+  28% {
+    transform: scale(1);
+  }
+  42% {
+    transform: scale(1.14);
+  }
+  70% {
+    transform: scale(1);
+  }
+}
+
+.animate-heartbeat {
+  animation: heartbeat-soft 2.2s ease-in-out infinite;
+}
+
+/* Subtle Ken Burns cinematic breathing zoom on memory photos */
+@keyframes ken-burns-slow {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.06);
+  }
+}
+
+.animate-ken-burns {
+  animation: ken-burns-slow 12s ease-in-out infinite;
+}
+
+/* Staggered spring pop-in for surprise reasons & timeline cards */
+@keyframes reason-reveal {
+  0% {
+    opacity: 0;
+    transform: translateY(16px) scale(0.95);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.01);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-reason-reveal {
+  opacity: 0;
+  animation: reason-reveal 0.58s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Soft twinkle for stars and decorative badges */
+@keyframes soft-twinkle {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+}
+
+.animate-twinkle {
+  animation: soft-twinkle 2.8s ease-in-out infinite;
+}

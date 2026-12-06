@@ -44,7 +44,11 @@ export default function ThemeCard({
   const displayImage = gift.imageUrl || themeMeta.defaultImageSvg;
   const recipient = gift.recipientName.trim() || "Persona Especial";
   const sender = gift.senderName.trim() || "Alguien que te quiere";
-  const dedication = gift.message.trim() || themeMeta.defaultMessage;
+  const fullDedication = gift.message.trim() || themeMeta.defaultMessage;
+  const dedication =
+    fullDedication.length > 165
+      ? `${fullDedication.slice(0, 160).trimEnd()}…`
+      : fullDedication;
   const songLabel = gift.songTitle?.trim() || themeMeta.defaultSong;
 
   if (gift.theme === "hotwheels") {

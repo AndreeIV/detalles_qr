@@ -41,6 +41,7 @@ import {
   detectUserCity,
   formatSecondsToMmSs,
   type GiftData,
+  getDefaultSurpriseReasons,
   MAP_LOCATIONS,
   THEME_LIST,
   THEMES,
@@ -146,8 +147,12 @@ export default function BuilderDashboardPage() {
   const [isDetectingLocation, setIsDetectingLocation] = useState(false);
   const [message, setMessage] = useState(THEMES.hotwheels.defaultMessage);
   const [hasCustomMessage, setHasCustomMessage] = useState(false);
+  const [surpriseReasons, setSurpriseReasons] = useState<
+    [string, string, string]
+  >(["", "", ""]);
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [imageFileName, setImageFileName] = useState<string | null>(null);
+  const [galleryImages, setGalleryImages] = useState<string[]>([]);
   const [startDate, setStartDate] = useState("2024-09-21");
   const [songTitle, setSongTitle] = useState(THEMES.hotwheels.defaultSong);
   const [hasCustomSong, setHasCustomSong] = useState(false);
@@ -171,6 +176,7 @@ export default function BuilderDashboardPage() {
   };
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const galleryInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setNowTimestamp(Date.now());
@@ -247,6 +253,46 @@ export default function BuilderDashboardPage() {
     }
   };
 
+  const handleAddGalleryImage = async (e: ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+    const remainingSlots = Math.max(0, 2 - galleryImages.length);
+    const selected = files.slice(0, remainingSlots);
+    const compressedList: string[] = [];
+    for (const file of selected) {
+      try {
+        const dataUrl = await readAndCompressImage(file);
+        compressedList.push(dataUrl);
+      } catch {
+        // Skip invalid image
+      }
+    }
+    if (compressedList.length > 0) {
+      setGalleryImages((prev) => [...prev, ...compressedList].slice(0, 2));
+    }
+    if (galleryInputRef.current) {
+      galleryInputRef.current.value = "";
+    }
+  };
+
+  const handleRemoveGalleryImage = (index: number) => {
+    setGalleryImages((prev) => prev.filter((_, idx) => idx !== index));
+  };
+
+  const handleSurpriseReasonChange = (index: 0 | 1 | 2, value: string) => {
+    setSurpriseReasons((prev) => {
+      const next: [string, string, string] = [...prev];
+      next[index] = value;
+      return next;
+    });
+  };
+
+  const handleFillSuggestedReasons = () => {
+    setSurpriseReasons(
+      getDefaultSurpriseReasons(theme, recipientName, daysTogether),
+    );
+  };
+
   const currentGift: GiftData = {
     slug: "vista-previa",
     theme,
@@ -254,6 +300,8 @@ export default function BuilderDashboardPage() {
     recipientName,
     message,
     imageUrl,
+    galleryImages,
+    surpriseReasons,
     startDate,
     songTitle,
     musicUrl,
@@ -1056,23 +1104,85 @@ export default function BuilderDashboardPage() {
                           <textarea
                             id="dedicationMessage"
                             rows={5}
-                            maxLength={260}
+                            maxLength={600}
                             value={message}
                             onChange={(e) => {
                               setMessage(e.target.value);
                               setHasCustomMessage(true);
                             }}
-                            placeholder="Escribe aquí unas palabras especiales..."
+                            placeholder="Escribe aquí unas palabras especiales o una carta corta..."
                             className="w-full rounded-2xl bg-zinc-950 border border-zinc-800 p-4 text-base font-serif italic text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:ring-2 focus:ring-amber-400/50 focus:border-amber-400/50 transition-all resize-none leading-relaxed"
                           />
 
                           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs text-zinc-500">
                             <span>
-                              Se muestra con tipografía elegante en la tarjeta.
+                              Se muestra en la portada y completa en la sección
+                              Carta.
                             </span>
                             <span className="tabular-nums font-mono shrink-0">
-                              {message.length}/260 caracteres
+                              {message.length}/600 caracteres
                             </span>
+                          </div>
+
+                          {/* Custom 3 Surprise Reasons for Section 5 (Momento Sorpresa) */}
+                          <div className="rounded-2xl bg-zinc-950/80 border border-zinc-800/90 p-4 space-y-3 mt-2">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="space-y-0.5">
+                                <p className="text-xs font-semibold uppercase tracking-wider text-zinc-300 flex items-center gap-1.5">
+                                  <Gift className="w-3.5 h-3.5 text-amber-400" />
+                                  <span>
+                                    3 Motivos del Momento Sorpresa (Opcional)
+                                  </span>
+                                </p>
+                                <p className="text-[11px] text-zinc-500">
+                                  Se revelan con animación cuando tu pareja toca
+                                  el botón sorpresa. Si dejas alguno vacío,
+                                  usamos uno bonito automático.
+                                </p>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={handleFillSuggestedReasons}
+                                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-400/10 hover:bg-amber-400/20 border border-amber-400/30 text-[11px] font-semibold text-amber-300 transition-colors cursor-pointer shrink-0"
+                              >
+                                <Sparkles className="w-3 h-3" />
+                                <span>Sugerir 3 motivos</span>
+                              </button>
+                            </div>
+
+                            <div className="space-y-2.5">
+                              {([0, 1, 2] as const).map((idx) => {
+                                const suggested = getDefaultSurpriseReasons(
+                                  theme,
+                                  recipientName,
+                                  daysTogether,
+                                )[idx];
+                                return (
+                                  <div
+                                    key={`surprise-input-${idx + 1}`}
+                                    className="flex items-center gap-2.5"
+                                  >
+                                    <span className="w-6 h-6 rounded-full bg-amber-400/15 border border-amber-400/35 text-amber-300 text-xs font-bold flex items-center justify-center shrink-0">
+                                      {idx + 1}
+                                    </span>
+                                    <input
+                                      type="text"
+                                      maxLength={150}
+                                      value={surpriseReasons[idx]}
+                                      onChange={(e) =>
+                                        handleSurpriseReasonChange(
+                                          idx,
+                                          e.target.value,
+                                        )
+                                      }
+                                      placeholder={suggested}
+                                      aria-label={`Motivo sorpresa ${idx + 1}`}
+                                      className="w-full rounded-xl bg-zinc-900 border border-zinc-800 px-3.5 py-2.5 text-xs sm:text-sm text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:ring-2 focus:ring-amber-400/50 transition-all"
+                                    />
+                                  </div>
+                                );
+                              })}
+                            </div>
                           </div>
                         </div>
                       )}
@@ -1158,6 +1268,65 @@ export default function BuilderDashboardPage() {
                                   </button>
                                 </div>
                               )}
+
+                              {/* Optional Extra Memory Photos (up to 2 extra = 3 total in Recuerdos) */}
+                              <div className="pt-2 space-y-2">
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="text-[11px] font-medium text-zinc-400">
+                                    Recuerdos extra (opcional, hasta 2 más)
+                                  </span>
+                                  <span className="text-[10px] font-mono text-zinc-500">
+                                    {(imageUrl ? 1 : 0) + galleryImages.length}
+                                    /3 fotos
+                                  </span>
+                                </div>
+                                <input
+                                  ref={galleryInputRef}
+                                  type="file"
+                                  accept="image/*"
+                                  multiple
+                                  onChange={handleAddGalleryImage}
+                                  className="sr-only"
+                                />
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  {galleryImages.map((memUrl, idx) => (
+                                    <div
+                                      key={`${memUrl.slice(0, 28)}-${idx}`}
+                                      className="relative w-14 h-14 rounded-xl overflow-hidden border border-zinc-700 bg-zinc-950 group"
+                                    >
+                                      <Image
+                                        src={memUrl}
+                                        alt={`Recuerdo extra ${idx + 1}`}
+                                        fill
+                                        unoptimized
+                                        className="object-cover"
+                                      />
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          handleRemoveGalleryImage(idx)
+                                        }
+                                        aria-label={`Quitar recuerdo ${idx + 1}`}
+                                        className="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-black/75 text-zinc-200 hover:text-rose-300 flex items-center justify-center cursor-pointer"
+                                      >
+                                        <Trash2 className="w-3 h-3" />
+                                      </button>
+                                    </div>
+                                  ))}
+                                  {galleryImages.length < 2 && (
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        galleryInputRef.current?.click()
+                                      }
+                                      className="h-14 px-3 rounded-xl border border-dashed border-zinc-700 hover:border-amber-400/60 bg-zinc-950/60 hover:bg-zinc-900 text-[11px] font-semibold text-zinc-300 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                                    >
+                                      <ImagePlus className="w-3.5 h-3.5 text-amber-400" />
+                                      <span>+ Foto recuerdo</span>
+                                    </button>
+                                  )}
+                                </div>
+                              </div>
                             </div>
 
                             {/* Start Date */}

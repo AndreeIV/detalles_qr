@@ -13,6 +13,8 @@ create table if not exists public.gifts (
   recipient_name text not null,
   message text not null,
   image_url text,
+  gallery_images jsonb not null default '[]'::jsonb,
+  surprise_reasons jsonb not null default '[]'::jsonb,
   start_date text not null,
   song_title text,
   music_url text,
@@ -34,6 +36,8 @@ alter table public.gifts add column if not exists buyer_phone text not null defa
 alter table public.gifts add column if not exists payment_status text not null default 'approved';
 alter table public.gifts add column if not exists payment_receipt_url text;
 alter table public.gifts add column if not exists payment_amount text not null default 'S/ 14.90';
+alter table public.gifts add column if not exists gallery_images jsonb not null default '[]'::jsonb;
+alter table public.gifts add column if not exists surprise_reasons jsonb not null default '[]'::jsonb;
 
 -- 2. Activar Row Level Security (RLS) y CERRAR todo acceso público directo desde el navegador.
 -- Todas las operaciones pasan exclusivamente por las API Routes del servidor Next.js con SUPABASE_SERVICE_ROLE_KEY.

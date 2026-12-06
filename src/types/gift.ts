@@ -8,6 +8,8 @@ export interface GiftData {
   recipientName: string;
   message: string;
   imageUrl: string | null;
+  galleryImages?: string[];
+  surpriseReasons?: string[];
   startDate: string; // YYYY-MM-DD
   songTitle?: string;
   musicUrl?: string;
@@ -386,6 +388,36 @@ export const THEME_LIST: ThemeMeta[] = [
   THEMES.aniversario,
 ];
 
+export function getDefaultSurpriseReasons(
+  theme: ThemeId,
+  recipient: string,
+  totalDays: number,
+): [string, string, string] {
+  const name = recipient.trim() || "mi persona favorita";
+  const daysText =
+    totalDays > 0 ? totalDays.toLocaleString("es-PE") : "primeros";
+
+  if (theme === "hotwheels") {
+    return [
+      `Porque entre millones de modelos en el mundo, ${name}, siempre elegiría correr esta vida contigo.`,
+      `Porque estos ${daysText} días juntos son mi trofeo favorito de toda la colección.`,
+      "Porque contigo cualquier camino tiene adrenalina, risas y la mejor compañía de todas.",
+    ];
+  }
+  if (theme === "flores") {
+    return [
+      `Porque iluminas cada mañana con tu sonrisa, ${name}, como un campo infinito de flores amarillas.`,
+      `Porque en estos ${daysText} días has hecho florecer la mejor versión de mí.`,
+      "Porque incluso en los días nublados, pensar en ti lo llena todo de calma y luz.",
+    ];
+  }
+  return [
+    `Porque eres mi lugar seguro y mi aventura favorita en el mundo, ${name}.`,
+    `Porque cada uno de estos ${daysText} días a tu lado ha dejado un recuerdo imborrable.`,
+    "Porque no importa cuánto pase el tiempo, te volvería a elegir una y mil veces más.",
+  ];
+}
+
 /**
  * Calculates whole days elapsed since startDate (YYYY-MM-DD) relative to referenceTimestamp.
  * Safe against timezone drift by parsing YYYY-MM-DD in UTC.
@@ -411,6 +443,204 @@ export function calculateDaysTogether(
   return Math.max(0, Math.floor(diffMs / (1000 * 60 * 60 * 24)));
 }
 
+export interface TimeTogetherBreakdown {
+  totalDays: number;
+  years: number;
+  months: number;
+  days: number;
+  formattedStartDate: string;
+  daysUntilNextMilestone: number;
+  nextMilestoneLabel: string;
+  isMilestoneToday: boolean;
+}
+
+const SPANISH_MONTHS = [
+  "enero",
+  "febrero",
+  "marzo",
+  "abril",
+  "mayo",
+  "junio",
+  "julio",
+  "agosto",
+  "septiembre",
+  "octubre",
+  "noviembre",
+  "diciembre",
+] as const;
+
+export function formatSpanishStartDate(startDate: string): string {
+  const parts = startDate.split("-").map(Number);
+  if (parts.length !== 3 || parts.some((n) => Number.isNaN(n))) {
+    return startDate || "Nuestra fecha especial";
+  }
+  const [year, month, day] = parts;
+  const monthName = SPANISH_MONTHS[month - 1];
+  if (!monthName) return startDate;
+  return `${day} de ${monthName} de ${year}`;
+}
+
+/**
+ * Calculates calendar breakdown (years, months, days), pretty Spanish start date,
+ * and days remaining until the next anniversary or monthly milestone.
+ */
+export function calculateTimeTogetherBreakdown(
+  startDate: string,
+  referenceTimestamp?: number,
+): TimeTogetherBreakdown {
+  const formattedStartDate = formatSpanishStartDate(startDate);
+  if (!startDate || !referenceTimestamp) {
+    return {
+      totalDays: 0,
+      years: 0,
+      months: 0,
+      days: 0,
+      formattedStartDate,
+      daysUntilNextMilestone: 0,
+      nextMilestoneLabel: "Próximo aniversario",
+      isMilestoneToday: false,
+    };
+  }
+
+  const parts = startDate.split("-").map(Number);
+  if (parts.length !== 3 || parts.some((n) => Number.isNaN(n))) {
+    return {
+      totalDays: 0,
+      years: 0,
+      months: 0,
+      days: 0,
+      formattedStartDate,
+      daysUntilNextMilestone: 0,
+      nextMilestoneLabel: "Próximo aniversario",
+      isMilestoneToday: false,
+    };
+  }
+
+  const [startYear, startMonth, startDay] = parts;
+  const refDate = new Date(referenceTimestamp);
+  const nowYear = refDate.getFullYear();
+  const nowMonth = refDate.getMonth() + 1;
+  const nowDay = refDate.getDate();
+
+  const startUtc = Date.UTC(startYear, startMonth - 1, startDay);
+  const nowUtc = Date.UTC(nowYear, nowMonth - 1, nowDay);
+  const totalDays = Math.max(
+    0,
+    Math.floor((nowUtc - startUtc) / (1000 * 60 * 60 * 24)),
+  );
+
+  // Calendar years / months / days diff
+  let years = 0;
+  let months = 0;
+  let days = 0;
+
+  if (nowUtc >= startUtc) {
+    years = nowYear - startYear;
+    months = nowMonth - startMonth;
+    days = nowDay - startDay;
+
+    if (days < 0) {
+      months -= 1;
+      // Days in previous month relative to now
+      const daysInPrevMonth = new Date(
+        Date.UTC(nowYear, nowMonth - 1, 0),
+      ).getUTCDate();
+      days += daysInPrevMonth;
+    }
+    if (months < 0) {
+      years -= 1;
+      months += 12;
+    }
+  }
+
+  const MS_PER_DAY = 1000 * 60 * 60 * 24;
+
+  // Next anniversary date (handle Feb 29 safely by clamping to month end)
+  const clampDay = (y: number, m: number, d: number) => {
+    const maxDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    return Math.min(d, maxDay);
+  };
+
+  let nextAnnivYear = nowYear;
+  let nextAnnivUtc = Date.UTC(
+    nextAnnivYear,
+    startMonth - 1,
+    clampDay(nextAnnivYear, startMonth, startDay),
+  );
+  if (nextAnnivUtc < nowUtc) {
+    nextAnnivYear += 1;
+    nextAnnivUtc = Date.UTC(
+      nextAnnivYear,
+      startMonth - 1,
+      clampDay(nextAnnivYear, startMonth, startDay),
+    );
+  }
+
+  const daysUntilAnniv = Math.max(
+    0,
+    Math.round((nextAnnivUtc - nowUtc) / MS_PER_DAY),
+  );
+  const upcomingYearNumber = Math.max(1, nextAnnivYear - startYear);
+
+  // If less than 1 year together and not celebrating today, highlight the next monthly milestone!
+  if (years === 0 && daysUntilAnniv > 0) {
+    let targetMonth = nowMonth;
+    let targetYear = nowYear;
+    let nextMonthUtc = Date.UTC(
+      targetYear,
+      targetMonth - 1,
+      clampDay(targetYear, targetMonth, startDay),
+    );
+    if (nextMonthUtc <= nowUtc) {
+      targetMonth += 1;
+      if (targetMonth > 12) {
+        targetMonth = 1;
+        targetYear += 1;
+      }
+      nextMonthUtc = Date.UTC(
+        targetYear,
+        targetMonth - 1,
+        clampDay(targetYear, targetMonth, startDay),
+      );
+    }
+
+    const nextMonthCount = months + 1;
+    if (nextMonthCount < 12) {
+      const daysUntilMonth = Math.max(
+        0,
+        Math.round((nextMonthUtc - nowUtc) / MS_PER_DAY),
+      );
+      return {
+        totalDays,
+        years,
+        months,
+        days,
+        formattedStartDate,
+        daysUntilNextMilestone: daysUntilMonth,
+        nextMilestoneLabel:
+          daysUntilMonth === 0
+            ? `¡Hoy cumplen ${Math.max(1, months)} ${months === 1 ? "mes" : "meses"} juntos!`
+            : `Para cumplir ${nextMonthCount} ${nextMonthCount === 1 ? "mes" : "meses"} juntos`,
+        isMilestoneToday: daysUntilMonth === 0,
+      };
+    }
+  }
+
+  return {
+    totalDays,
+    years,
+    months,
+    days,
+    formattedStartDate,
+    daysUntilNextMilestone: daysUntilAnniv,
+    nextMilestoneLabel:
+      daysUntilAnniv === 0
+        ? `¡Hoy celebran ${upcomingYearNumber} ${upcomingYearNumber === 1 ? "año" : "años"} juntos!`
+        : `Para su aniversario #${upcomingYearNumber}`,
+    isMilestoneToday: daysUntilAnniv === 0,
+  };
+}
+
 const STORAGE_PREFIX = "detalles_qr_gift_";
 const LAST_CREATED_SLUG_KEY = "detalles_qr_last_created_slug";
 
@@ -427,12 +657,18 @@ export function saveGiftToStorage(gift: GiftData): void {
       JSON.stringify(gift),
     );
   } catch {
-    // Fallback if imageUrl exceeds localStorage quota: save without heavy base64
+    // Fallback if imageUrl or galleryImages exceeds localStorage quota: save without heavy base64
     try {
       window.localStorage.setItem(LAST_CREATED_SLUG_KEY, gift.slug);
       window.localStorage.setItem(
         `${STORAGE_PREFIX}${gift.slug}`,
-        JSON.stringify({ ...gift, imageUrl: null }),
+        JSON.stringify({
+          ...gift,
+          imageUrl: gift.imageUrl?.startsWith("http") ? gift.imageUrl : null,
+          galleryImages: (gift.galleryImages || []).filter((u) =>
+            u.startsWith("http"),
+          ),
+        }),
       );
     } catch {
       // Ignore storage quota errors silently

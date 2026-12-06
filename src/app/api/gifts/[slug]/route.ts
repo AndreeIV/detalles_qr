@@ -26,17 +26,45 @@ export async function GET(
     );
   }
 
-  const { data, error } = await supabase
+  const baseSelect =
+    "slug, theme, sender_name, recipient_name, message, image_url, start_date, song_title, music_url, music_start_seconds, music_clip_duration, location_name, is_paid, payment_status, payment_amount, created_at";
+
+  let data: Record<string, unknown> | null = null;
+  let queryError: { message: string } | null = null;
+
+  const withExtras = await supabase
     .from("gifts")
-    .select(
-      "slug, theme, sender_name, recipient_name, message, image_url, start_date, song_title, music_url, music_start_seconds, music_clip_duration, location_name, is_paid, payment_status, payment_amount, created_at",
-    )
+    .select(`${baseSelect}, gallery_images, surprise_reasons`)
     .eq("slug", slug)
     .maybeSingle();
 
-  if (error) {
+  if (withExtras.error) {
+    // Graceful fallback 1: try with gallery_images only
+    const withGalleryOnly = await supabase
+      .from("gifts")
+      .select(`${baseSelect}, gallery_images`)
+      .eq("slug", slug)
+      .maybeSingle();
+
+    if (withGalleryOnly.error) {
+      // Graceful fallback 2: base columns only
+      const withoutGallery = await supabase
+        .from("gifts")
+        .select(baseSelect)
+        .eq("slug", slug)
+        .maybeSingle();
+      data = (withoutGallery.data as Record<string, unknown> | null) ?? null;
+      queryError = withoutGallery.error;
+    } else {
+      data = (withGalleryOnly.data as Record<string, unknown> | null) ?? null;
+    }
+  } else {
+    data = (withExtras.data as Record<string, unknown> | null) ?? null;
+  }
+
+  if (queryError) {
     return NextResponse.json(
-      { error: `Error al consultar detalle: ${error.message}` },
+      { error: `Error al consultar detalle: ${queryError.message}` },
       { status: 500 },
     );
   }
@@ -52,6 +80,18 @@ export async function GET(
   const paymentStatus = resolvePaymentStatusFromRow(data);
   const isApproved = paymentStatus === "approved";
 
+  const galleryImages = Array.isArray(data.gallery_images)
+    ? data.gallery_images.filter(
+        (item): item is string => typeof item === "string",
+      )
+    : [];
+
+  const surpriseReasons = Array.isArray(data.surprise_reasons)
+    ? data.surprise_reasons.filter(
+        (item): item is string => typeof item === "string",
+      )
+    : [];
+
   // Privacy & anti-bypass: never return private message/photo/music before payment is approved,
   // and never return buyer_phone or payment_receipt_url on public endpoints.
   const safeGift: GiftData = isApproved
@@ -62,6 +102,8 @@ export async function GET(
         recipientName: String(data.recipient_name || "Valentina"),
         message: String(data.message || ""),
         imageUrl: (data.image_url as string | null) ?? null,
+        galleryImages,
+        surpriseReasons,
         startDate: String(data.start_date || "2024-09-21"),
         songTitle: String(data.song_title || ""),
         musicUrl: String(data.music_url || ""),
@@ -80,6 +122,8 @@ export async function GET(
         recipientName: String(data.recipient_name || ""),
         message: "",
         imageUrl: null,
+        galleryImages: [],
+        surpriseReasons: [],
         startDate: String(data.start_date || ""),
         locationName: String(data.location_name || "Lima, Perú"),
         isPaid: false,

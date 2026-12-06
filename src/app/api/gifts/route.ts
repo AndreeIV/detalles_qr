@@ -90,6 +90,40 @@ export async function POST(request: Request) {
     }
   }
 
+  // 1b. Upload up to 2 optional extra gallery photos to Supabase Storage
+  const rawGallery = Array.isArray(gift.galleryImages)
+    ? gift.galleryImages.slice(0, 2)
+    : [];
+  const finalGalleryUrls: string[] = [];
+
+  for (let i = 0; i < rawGallery.length; i++) {
+    const item = rawGallery[i];
+    if (typeof item !== "string" || !item.trim()) continue;
+    if (item.startsWith("data:image/")) {
+      const parsed = dataUrlToBuffer(item);
+      if (parsed) {
+        const rand = Math.random().toString(36).slice(2, 6);
+        const memPath = `${slug}-mem-${i + 1}-${Date.now()}-${rand}.jpg`;
+        const { error: memErr } = await supabase.storage
+          .from("gift-photos")
+          .upload(memPath, parsed.buffer, {
+            contentType: "image/jpeg",
+            upsert: false,
+          });
+        if (!memErr) {
+          const { data: pubMem } = supabase.storage
+            .from("gift-photos")
+            .getPublicUrl(memPath);
+          if (pubMem?.publicUrl) {
+            finalGalleryUrls.push(pubMem.publicUrl);
+          }
+        }
+      }
+    } else if (item.startsWith("http")) {
+      finalGalleryUrls.push(item);
+    }
+  }
+
   // 2. Upload Yape receipt screenshot to Supabase Storage
   const rawReceipt = body.receiptDataUrl;
   if (typeof rawReceipt === "string" && rawReceipt.startsWith("data:image/")) {
@@ -146,12 +180,36 @@ export async function POST(request: Request) {
     payment_amount: serverAmount,
   };
 
-  const { error } = await supabase.from("gifts").insert(row);
+  const finalSurpriseReasons = Array.isArray(gift.surpriseReasons)
+    ? gift.surpriseReasons
+        .slice(0, 3)
+        .map((item) =>
+          typeof item === "string" ? item.trim().slice(0, 160) : "",
+        )
+    : [];
+
+  const { error } = await supabase.from("gifts").insert({
+    ...row,
+    gallery_images: finalGalleryUrls,
+    surprise_reasons: finalSurpriseReasons,
+  });
+
   if (error) {
-    return NextResponse.json(
-      { error: `No se pudo registrar el pedido: ${error.message}` },
-      { status: 500 },
-    );
+    // Graceful fallback 1: try with gallery_images only
+    const { error: galleryOnlyErr } = await supabase.from("gifts").insert({
+      ...row,
+      gallery_images: finalGalleryUrls,
+    });
+    if (galleryOnlyErr) {
+      // Graceful fallback 2: base columns only
+      const { error: fallbackErr } = await supabase.from("gifts").insert(row);
+      if (fallbackErr) {
+        return NextResponse.json(
+          { error: `No se pudo registrar el pedido: ${fallbackErr.message}` },
+          { status: 500 },
+        );
+      }
+    }
   }
 
   const finalGift: GiftData = {
@@ -161,6 +219,8 @@ export async function POST(request: Request) {
     recipientName: row.recipient_name,
     message: row.message,
     imageUrl: finalImageUrl,
+    galleryImages: finalGalleryUrls,
+    surpriseReasons: finalSurpriseReasons,
     startDate: row.start_date,
     songTitle: row.song_title,
     musicUrl: row.music_url,
