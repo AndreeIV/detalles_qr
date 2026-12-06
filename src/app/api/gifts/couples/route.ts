@@ -32,6 +32,10 @@ export async function GET() {
     if (resolvePaymentStatusFromRow(row) !== "approved") {
       return;
     }
+    // Exclude seasonal non-couple Christmas gifts from the romantic Couples Map
+    if (row.theme === "navidad") {
+      return;
+    }
 
     const slug = String(row.slug || `db-${idx}`);
     const theme: ThemeId =

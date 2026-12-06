@@ -25,7 +25,9 @@ export default function PhoneMockup({
       ? "from-sky-500/20 via-orange-500/15 to-red-600/20"
       : gift.theme === "flores"
         ? "from-amber-400/20 via-yellow-500/15 to-orange-500/15"
-        : "from-rose-500/20 via-pink-500/15 to-red-600/20";
+        : gift.theme === "navidad"
+          ? "from-red-600/25 via-emerald-500/15 to-amber-400/20"
+          : "from-rose-500/20 via-pink-500/15 to-red-600/20";
 
   return (
     <div className="flex flex-col items-center">

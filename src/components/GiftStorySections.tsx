@@ -12,6 +12,7 @@ import {
   MailOpen,
   MapPin,
   RotateCcw,
+  Snowflake,
   Sparkles,
   Trophy,
 } from "lucide-react";
@@ -19,6 +20,7 @@ import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import CelebrationBurst from "@/components/CelebrationBurst";
 import {
+  calculateChristmasCountdown,
   calculateTimeTogetherBreakdown,
   type GiftData,
   getDefaultSurpriseReasons,
@@ -74,6 +76,16 @@ const THEME_STORY_STYLES: Record<ThemeId, ThemeVisualStyle> = {
     divider: "from-transparent via-rose-400/50 to-transparent",
     sealBg: "bg-gradient-to-br from-rose-500 to-red-700 text-white",
     surpriseButtonText: "Toca para descubrir tu sorpresa",
+  },
+  navidad: {
+    card: "bg-gradient-to-b from-[#0a2918]/95 via-[#300a12]/95 to-zinc-950/95 border-amber-400/40 shadow-red-950/35",
+    badge: "bg-amber-400/15 border-amber-300/40 text-amber-200",
+    accentText: "text-amber-300",
+    softPanel: "bg-black/35 border-amber-300/20",
+    cta: "from-red-600 via-rose-600 to-amber-500 text-white shadow-red-600/30",
+    divider: "from-transparent via-amber-400/60 to-transparent",
+    sealBg: "bg-gradient-to-br from-red-600 to-amber-500 text-white",
+    surpriseButtonText: "Toca para abrir tus 3 deseos navideños",
   },
 };
 
@@ -189,11 +201,14 @@ export default function GiftStorySections({
 
   const themeMeta = THEMES[gift.theme];
   const style = THEME_STORY_STYLES[gift.theme];
+  const isNavidad = gift.theme === "navidad";
   const senderDisplay = gift.senderName.trim() || "Alguien que te quiere";
   const recipientDisplay = gift.recipientName.trim() || "ti";
+  const relationDisplay = gift.recipientRelation?.trim() || "Persona especial";
   const locationDisplay = gift.locationName?.trim() || "";
 
   const timeInfo = calculateTimeTogetherBreakdown(gift.startDate, nowTimestamp);
+  const xmasInfo = calculateChristmasCountdown(nowTimestamp);
 
   const rawMessage = gift.message.trim() || themeMeta.defaultMessage;
   const isLongLetter = rawMessage.length > 210;
@@ -223,6 +238,7 @@ export default function GiftStorySections({
     gift.theme,
     recipientDisplay,
     timeInfo.totalDays,
+    gift.recipientRelation,
   );
   const customReasons = Array.isArray(gift.surpriseReasons)
     ? gift.surpriseReasons
@@ -266,124 +282,228 @@ export default function GiftStorySections({
           onClick={scrollToStory}
           className="inline-flex flex-col items-center gap-1 text-[11px] font-medium text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer group"
         >
-          <span>Desliza para leer nuestra historia</span>
+          <span>
+            {isNavidad
+              ? "Desliza para abrir tu postal navideña"
+              : "Desliza para leer nuestra historia"}
+          </span>
           <ChevronDown className="w-4 h-4 animate-bounce text-amber-400/90" />
         </button>
       </div>
 
       {/* ======================================================= */}
-      {/* SECTION 2: NUESTRA HISTORIA (Animated Count-Up + Next)  */}
+      {/* SECTION 2: NUESTRA HISTORIA / CUENTA REGRESIVA NAVIDAD  */}
       {/* ======================================================= */}
       <RevealBlock
         id="historia-section"
         onVisible={() => setHistoryVisible(true)}
       >
-        <div
-          className={`rounded-3xl border backdrop-blur-xl shadow-2xl space-y-4 ${cardPadding} ${style.card}`}
-        >
-          <div className="flex items-center justify-between gap-2">
-            <span
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[10px] font-bold tracking-wider uppercase ${style.badge}`}
-            >
-              <CalendarHeart className="w-3 h-3" />
-              <span>Nuestra Historia</span>
-            </span>
-            <span
-              className="text-lg animate-float-slow inline-block"
-              aria-hidden="true"
-            >
-              {themeMeta.emoji}
-            </span>
-          </div>
+        {isNavidad ? (
+          <div
+            className={`rounded-3xl border backdrop-blur-xl shadow-2xl space-y-4 ${cardPadding} ${style.card}`}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[10px] font-bold tracking-wider uppercase ${style.badge}`}
+              >
+                <Snowflake className="w-3 h-3" />
+                <span>Espíritu Navideño</span>
+              </span>
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/35 text-emerald-200 text-[10px] font-bold">
+                {relationDisplay}
+              </span>
+            </div>
 
-          <div className="space-y-1">
-            <p className="text-[11px] uppercase tracking-widest text-zinc-400">
-              El comienzo de todo
-            </p>
-            <h2
-              className={`font-serif font-bold text-white leading-snug ${
-                compact ? "text-lg" : "text-xl sm:text-2xl"
-              }`}
-            >
-              {timeInfo.formattedStartDate}
-            </h2>
-          </div>
+            <div className="space-y-1">
+              <p className="text-[11px] uppercase tracking-widest text-amber-200/80">
+                Edición Especial de Temporada
+              </p>
+              <h2
+                className={`font-serif font-bold text-white leading-snug ${
+                  compact ? "text-lg" : "text-xl sm:text-2xl"
+                }`}
+              >
+                {xmasInfo.headline}
+              </h2>
+            </div>
 
-          {/* Years / Months / Days Animated Count-Up Breakdown */}
-          <div className="grid grid-cols-3 gap-2">
-            {[
-              {
-                value: timeInfo.years,
-                label: timeInfo.years === 1 ? "Año" : "Años",
-              },
-              {
-                value: timeInfo.months,
-                label: timeInfo.months === 1 ? "Mes" : "Meses",
-              },
-              {
-                value: timeInfo.days,
-                label: timeInfo.days === 1 ? "Día" : "Días",
-              },
-            ].map((unit) => (
+            {/* Christmas + New Year Countdown Cards */}
+            <div className="grid grid-cols-2 gap-2.5">
               <div
-                key={unit.label}
-                className={`rounded-2xl border py-3 px-2 text-center transition-transform duration-300 hover:scale-[1.03] ${style.softPanel}`}
+                className={`rounded-2xl border py-3.5 px-3 text-center transition-transform duration-300 hover:scale-[1.03] ${style.softPanel}`}
               >
                 <p
-                  className={`font-black tabular-nums text-white leading-none ${
-                    compact ? "text-xl" : "text-2xl sm:text-3xl"
+                  className={`font-black tabular-nums text-amber-300 leading-none ${
+                    compact ? "text-2xl" : "text-3xl"
                   }`}
                 >
-                  <AnimatedNumber target={unit.value} active={historyVisible} />
+                  {xmasInfo.isChristmasDay ? (
+                    "🎄"
+                  ) : (
+                    <AnimatedNumber
+                      target={xmasInfo.daysUntilChristmas}
+                      active={historyVisible}
+                    />
+                  )}
                 </p>
-                <p className="text-[10px] uppercase tracking-wider text-zinc-400 font-semibold mt-1">
-                  {unit.label}
+                <p className="text-[10px] uppercase tracking-wider text-zinc-300 font-semibold mt-1.5">
+                  {xmasInfo.isChristmasDay
+                    ? "¡Es hoy!"
+                    : xmasInfo.daysUntilChristmas === 1
+                      ? "Día para Navidad"
+                      : "Días para Navidad"}
                 </p>
               </div>
-            ))}
-          </div>
 
-          {/* Total Days + Dynamic Next Milestone Countdown */}
-          <div
-            className={`rounded-2xl border p-3.5 flex items-center justify-between gap-3 ${style.softPanel}`}
-          >
-            <div className="flex items-center gap-2.5 min-w-0">
+              <div
+                className={`rounded-2xl border py-3.5 px-3 text-center transition-transform duration-300 hover:scale-[1.03] ${style.softPanel}`}
+              >
+                <p
+                  className={`font-black tabular-nums text-emerald-300 leading-none ${
+                    compact ? "text-2xl" : "text-3xl"
+                  }`}
+                >
+                  <AnimatedNumber
+                    target={xmasInfo.daysUntilNewYear}
+                    active={historyVisible}
+                  />
+                </p>
+                <p className="text-[10px] uppercase tracking-wider text-zinc-300 font-semibold mt-1.5">
+                  Días para el {xmasInfo.nextYear}
+                </p>
+              </div>
+            </div>
+
+            <div
+              className={`rounded-2xl border p-3.5 flex items-center gap-3 ${style.softPanel}`}
+            >
               <div
                 className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 animate-heartbeat ${style.sealBg}`}
               >
-                <Trophy className="w-4 h-4" />
+                <Gift className="w-4 h-4" />
               </div>
               <div className="min-w-0">
                 <p className="text-xs font-bold text-white leading-snug">
-                  {timeInfo.isMilestoneToday
-                    ? timeInfo.nextMilestoneLabel
-                    : `Faltan ${timeInfo.daysUntilNextMilestone} ${
-                        timeInfo.daysUntilNextMilestone === 1 ? "día" : "días"
-                      }`}
+                  Un detalle hecho especialmente para ti
                 </p>
-                <p className="text-[11px] text-zinc-400 truncate">
-                  {timeInfo.isMilestoneToday
-                    ? `${timeInfo.totalDays.toLocaleString("es-PE")} días escribiendo esta historia`
-                    : timeInfo.nextMilestoneLabel}
+                <p className="text-[11px] text-zinc-300">
+                  {xmasInfo.sublabel} • Que la magia de estas fiestas te
+                  acompañe siempre.
                 </p>
               </div>
             </div>
-            <div className="text-right shrink-0">
+          </div>
+        ) : (
+          <div
+            className={`rounded-3xl border backdrop-blur-xl shadow-2xl space-y-4 ${cardPadding} ${style.card}`}
+          >
+            <div className="flex items-center justify-between gap-2">
               <span
-                className={`text-sm font-black tabular-nums block leading-none ${style.accentText}`}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[10px] font-bold tracking-wider uppercase ${style.badge}`}
               >
-                <AnimatedNumber
-                  target={timeInfo.totalDays}
-                  active={historyVisible}
-                  formatLocale
-                />
+                <CalendarHeart className="w-3 h-3" />
+                <span>Nuestra Historia</span>
               </span>
-              <span className="text-[9px] uppercase tracking-wider text-zinc-500 font-semibold">
-                días total
+              <span
+                className="text-lg animate-float-slow inline-block"
+                aria-hidden="true"
+              >
+                {themeMeta.emoji}
               </span>
             </div>
+
+            <div className="space-y-1">
+              <p className="text-[11px] uppercase tracking-widest text-zinc-400">
+                El comienzo de todo
+              </p>
+              <h2
+                className={`font-serif font-bold text-white leading-snug ${
+                  compact ? "text-lg" : "text-xl sm:text-2xl"
+                }`}
+              >
+                {timeInfo.formattedStartDate}
+              </h2>
+            </div>
+
+            {/* Years / Months / Days Animated Count-Up Breakdown */}
+            <div className="grid grid-cols-3 gap-2">
+              {[
+                {
+                  value: timeInfo.years,
+                  label: timeInfo.years === 1 ? "Año" : "Años",
+                },
+                {
+                  value: timeInfo.months,
+                  label: timeInfo.months === 1 ? "Mes" : "Meses",
+                },
+                {
+                  value: timeInfo.days,
+                  label: timeInfo.days === 1 ? "Día" : "Días",
+                },
+              ].map((unit) => (
+                <div
+                  key={unit.label}
+                  className={`rounded-2xl border py-3 px-2 text-center transition-transform duration-300 hover:scale-[1.03] ${style.softPanel}`}
+                >
+                  <p
+                    className={`font-black tabular-nums text-white leading-none ${
+                      compact ? "text-xl" : "text-2xl sm:text-3xl"
+                    }`}
+                  >
+                    <AnimatedNumber
+                      target={unit.value}
+                      active={historyVisible}
+                    />
+                  </p>
+                  <p className="text-[10px] uppercase tracking-wider text-zinc-400 font-semibold mt-1">
+                    {unit.label}
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            {/* Total Days + Dynamic Next Milestone Countdown */}
+            <div
+              className={`rounded-2xl border p-3.5 flex items-center justify-between gap-3 ${style.softPanel}`}
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div
+                  className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 animate-heartbeat ${style.sealBg}`}
+                >
+                  <Trophy className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-white leading-snug">
+                    {timeInfo.isMilestoneToday
+                      ? timeInfo.nextMilestoneLabel
+                      : `Faltan ${timeInfo.daysUntilNextMilestone} ${
+                          timeInfo.daysUntilNextMilestone === 1 ? "día" : "días"
+                        }`}
+                  </p>
+                  <p className="text-[11px] text-zinc-400 truncate">
+                    {timeInfo.isMilestoneToday
+                      ? `${timeInfo.totalDays.toLocaleString("es-PE")} días escribiendo esta historia`
+                      : timeInfo.nextMilestoneLabel}
+                  </p>
+                </div>
+              </div>
+              <div className="text-right shrink-0">
+                <span
+                  className={`text-sm font-black tabular-nums block leading-none ${style.accentText}`}
+                >
+                  <AnimatedNumber
+                    target={timeInfo.totalDays}
+                    active={historyVisible}
+                    formatLocale
+                  />
+                </span>
+                <span className="text-[9px] uppercase tracking-wider text-zinc-500 font-semibold">
+                  días total
+                </span>
+              </div>
+            </div>
           </div>
-        </div>
+        )}
       </RevealBlock>
 
       {/* ======================================================= */}
@@ -398,7 +518,7 @@ export default function GiftStorySections({
               className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[10px] font-bold tracking-wider uppercase ${style.badge}`}
             >
               <MailOpen className="w-3 h-3" />
-              <span>Carta para ti</span>
+              <span>{isNavidad ? "Carta Navideña" : "Carta para ti"}</span>
             </span>
             <span
               className={`w-7 h-7 rounded-full flex items-center justify-center shadow animate-heartbeat ${style.sealBg}`}
@@ -585,14 +705,18 @@ export default function GiftStorySections({
               className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[10px] font-bold tracking-wider uppercase ${style.badge}`}
             >
               <Sparkles className="w-3 h-3 animate-twinkle" />
-              <span>Momento Sorpresa</span>
+              <span>
+                {isNavidad ? "3 Deseos de Navidad" : "Momento Sorpresa"}
+              </span>
             </span>
           </div>
 
           {!surpriseRevealed ? (
             <div className="space-y-3.5 py-1">
               <p className="text-xs text-zinc-300 max-w-xs mx-auto leading-relaxed">
-                Guardé 3 motivos especiales por los que eres increíble para mí.
+                {isNavidad
+                  ? "Preparé 3 deseos y agradecimientos especiales para ti en esta Navidad."
+                  : "Guardé 3 motivos especiales por los que eres increíble para mí."}
               </p>
               <button
                 type="button"
@@ -663,7 +787,7 @@ export default function GiftStorySections({
 
           <div className="space-y-1">
             <p className="text-xs uppercase tracking-[0.2em] text-zinc-400">
-              Con todo mi cariño
+              {isNavidad ? "Con los mejores deseos" : "Con todo mi cariño"}
             </p>
             <p
               className={`font-serif italic font-bold text-white ${
@@ -697,8 +821,10 @@ export default function GiftStorySections({
               <Heart className="w-3.5 h-3.5 fill-current animate-heartbeat" />
               <span>
                 {hugCount === 0
-                  ? `Enviar un abrazo a ${senderDisplay}`
-                  : `¡${hugCount} ${hugCount === 1 ? "abrazo enviado" : "abrazos enviados"}! 💖`}
+                  ? isNavidad
+                    ? `Enviar un abrazo navideño a ${senderDisplay}`
+                    : `Enviar un abrazo a ${senderDisplay}`
+                  : `¡${hugCount} ${hugCount === 1 ? "abrazo enviado" : "abrazos enviados"}! ${isNavidad ? "🎄" : "💖"}`}
               </span>
             </button>
           </div>
@@ -706,10 +832,16 @@ export default function GiftStorySections({
           <div className="pt-1 space-y-1">
             <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-300">
               <Heart className="w-3.5 h-3.5 text-rose-400 fill-rose-400 animate-heartbeat" />
-              <span>Hecho con amor</span>
+              <span>
+                {isNavidad
+                  ? "¡Felices Fiestas! • Hecho con amor"
+                  : "Hecho con amor"}
+              </span>
             </p>
             <p className="text-[11px] font-mono text-zinc-500">
-              Historia desde {timeInfo.formattedStartDate}
+              {isNavidad
+                ? `Edición Navidad ${xmasInfo.targetYear} • DetallesQR`
+                : `Historia desde ${timeInfo.formattedStartDate}`}
             </p>
           </div>
         </div>

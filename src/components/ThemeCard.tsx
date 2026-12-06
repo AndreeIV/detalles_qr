@@ -5,10 +5,12 @@ import {
   Clock,
   Flame,
   Flower2,
+  Gift,
   Heart,
   Music,
   Pause,
   Play,
+  Snowflake,
   Sparkles,
   Trophy,
   Volume2,
@@ -16,6 +18,7 @@ import {
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import {
+  calculateChristmasCountdown,
   formatSecondsToMmSs,
   type GiftData,
   getCachedResolvedSongAudio,
@@ -28,6 +31,7 @@ import {
 interface ThemeCardProps {
   gift: GiftData;
   daysTogether: number;
+  nowTimestamp?: number;
   isPlaying: boolean;
   onTogglePlay: () => void;
   compact?: boolean;
@@ -36,6 +40,7 @@ interface ThemeCardProps {
 export default function ThemeCard({
   gift,
   daysTogether,
+  nowTimestamp,
   isPlaying,
   onTogglePlay,
   compact = false,
@@ -234,6 +239,119 @@ export default function ThemeCard({
             accentClass="bg-amber-400 hover:bg-amber-300 text-zinc-950"
             barColorClass="bg-amber-300"
             containerClass="bg-zinc-900/90 border-amber-400/25"
+          />
+        </div>
+      </div>
+    );
+  }
+
+  if (gift.theme === "navidad") {
+    const xmas = calculateChristmasCountdown(nowTimestamp);
+    const relationLabel = gift.recipientRelation?.trim() || "Persona especial";
+
+    return (
+      <div className="relative w-full max-w-md mx-auto rounded-[28px] overflow-hidden border border-amber-400/45 bg-gradient-to-b from-[#0b2b1a] via-[#3a0a12] to-zinc-950 shadow-[0_20px_60px_-15px_rgba(220,38,38,0.45)] text-zinc-100">
+        {/* Festive Gold & Crimson Aura */}
+        <div className="absolute -top-16 left-1/2 -translate-x-1/2 w-64 h-44 rounded-full bg-amber-400/20 blur-3xl pointer-events-none" />
+        <div className="absolute top-3 left-4 text-amber-200/40 pointer-events-none">
+          <Snowflake className="w-5 h-5 animate-twinkle" />
+        </div>
+        <div className="absolute top-4 right-4 text-amber-200/40 pointer-events-none">
+          <Snowflake
+            className="w-4 h-4 animate-twinkle"
+            style={{ animationDelay: "1.2s" }}
+          />
+        </div>
+
+        <div
+          className={`relative z-10 ${compact ? "p-4 space-y-3.5" : "p-5 space-y-4"}`}
+        >
+          {/* Header */}
+          <div className="text-center space-y-1">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/15 border border-amber-300/40 text-amber-200 text-[10px] font-bold tracking-widest uppercase">
+              <Gift className="w-3 h-3 text-amber-300" />
+              <span>Edición Navidad • {relationLabel}</span>
+            </div>
+            <h2
+              className={`font-serif font-bold text-amber-50 ${compact ? "text-xl" : "text-2xl"}`}
+            >
+              ¡Feliz Navidad, {recipient}!
+            </h2>
+          </div>
+
+          {/* Festive Framed Photo */}
+          <div className="relative mx-auto aspect-square w-full max-w-[255px] rounded-3xl p-1.5 bg-gradient-to-br from-amber-300/70 via-red-500/50 to-emerald-500/60 shadow-[0_12px_30px_rgba(220,38,38,0.3)]">
+            <div className="relative w-full h-full rounded-[20px] overflow-hidden bg-zinc-950">
+              <Image
+                src={displayImage}
+                alt={`Postal navideña de ${sender} para ${recipient}`}
+                fill
+                unoptimized
+                className="object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent pointer-events-none" />
+              <div className="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-red-600/95 border border-amber-300/70 text-[10px] font-bold tracking-wider uppercase text-amber-100 shadow">
+                🎄 {xmas.targetYear}
+              </div>
+              <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-[11px] text-amber-100/95 font-medium">
+                <span>Un regalo para ti</span>
+                <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+              </div>
+            </div>
+          </div>
+
+          {/* Festive Dedication */}
+          <div className="rounded-2xl bg-black/35 border border-amber-300/25 p-4 text-center backdrop-blur-sm">
+            <p
+              className={`font-serif italic text-amber-50 leading-relaxed ${compact ? "text-xs" : "text-sm"}`}
+            >
+              “{dedication}”
+            </p>
+            <p className="mt-2.5 text-xs font-medium text-amber-300">
+              Con los mejores deseos, {sender} 🎄
+            </p>
+          </div>
+
+          {/* Christmas Countdown Pill (Replaces romantic days-together counter!) */}
+          <div className="flex items-center justify-between rounded-2xl bg-zinc-950/85 border border-emerald-500/35 px-4 py-2.5">
+            <div className="flex items-center gap-2.5">
+              <div className="p-1.5 rounded-xl bg-emerald-500/20 text-emerald-300">
+                <Snowflake className="w-4 h-4" />
+              </div>
+              <div>
+                <p className="text-[11px] font-semibold text-amber-100">
+                  {xmas.isChristmasDay
+                    ? "¡Hoy es Navidad!"
+                    : xmas.isPostChristmasWeek
+                      ? "Rumbo al Año Nuevo"
+                      : "Cuenta regresiva navideña"}
+                </p>
+                <p className="text-[11px] text-zinc-400">{xmas.sublabel}</p>
+              </div>
+            </div>
+            <div className="text-right">
+              <span className="text-xl font-bold text-amber-300 tabular-nums">
+                {xmas.isChristmasDay
+                  ? "🎄"
+                  : xmas.isPostChristmasWeek
+                    ? xmas.daysUntilNewYear
+                    : xmas.daysUntilChristmas}
+              </span>
+              <span className="block text-[10px] uppercase tracking-wider text-emerald-300/90">
+                {xmas.isChristmasDay ? "feliz día" : "días"}
+              </span>
+            </div>
+          </div>
+
+          {/* Music Player */}
+          <MusicPlayerBar
+            gift={gift}
+            isPlaying={isPlaying}
+            onTogglePlay={onTogglePlay}
+            songLabel={songLabel}
+            accentClass="bg-gradient-to-r from-red-600 to-amber-500 hover:brightness-110 text-white"
+            barColorClass="bg-amber-300"
+            containerClass="bg-zinc-950/90 border-amber-400/30"
           />
         </div>
       </div>

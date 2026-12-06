@@ -20,6 +20,7 @@ import {
   Search,
   ShieldCheck,
   Smartphone,
+  Snowflake,
   Sparkles,
   Trash2,
   User,
@@ -35,6 +36,8 @@ import PaymentModal from "@/components/PaymentModal";
 import PhoneMockup from "@/components/PhoneMockup";
 import { ambientAudio } from "@/lib/ambientAudio";
 import {
+  CHRISTMAS_PRESET_SONGS,
+  calculateChristmasCountdown,
   calculateDaysTogether,
   DEFAULT_DEMO_MUSIC_URL,
   DEFAULT_DEMO_SONG_TITLE,
@@ -42,8 +45,9 @@ import {
   formatSecondsToMmSs,
   type GiftData,
   getDefaultSurpriseReasons,
+  getVisibleThemes,
   MAP_LOCATIONS,
-  THEME_LIST,
+  NAVIDAD_RELATIONS,
   THEMES,
   type ThemeId,
 } from "@/types/gift";
@@ -140,6 +144,8 @@ export default function BuilderDashboardPage() {
   const [currentStep, setCurrentStep] = useState(1);
 
   const [theme, setTheme] = useState<ThemeId>("hotwheels");
+  const [navidadEnabled, setNavidadEnabled] = useState(false);
+  const [recipientRelation, setRecipientRelation] = useState("Familia");
   const [senderName, setSenderName] = useState("Mateo");
   const [recipientName, setRecipientName] = useState("Valentina");
   const [locationName, setLocationName] = useState("Lima, Perú");
@@ -177,6 +183,7 @@ export default function BuilderDashboardPage() {
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const galleryInputRef = useRef<HTMLInputElement>(null);
+  const hasUserPickedThemeRef = useRef(false);
 
   useEffect(() => {
     setNowTimestamp(Date.now());
@@ -186,6 +193,36 @@ export default function BuilderDashboardPage() {
         setLocationName((prev) => (prev === "Lima, Perú" ? detected : prev));
       }
     });
+    // Check seasonal settings (e.g., Navidad toggle controlled from /admin)
+    fetch("/api/settings", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data && typeof data.navidadEnabled === "boolean") {
+          setNavidadEnabled(data.navidadEnabled);
+          if (data.navidadEnabled && !hasUserPickedThemeRef.current) {
+            const defaultXmasSong = CHRISTMAS_PRESET_SONGS[0];
+            setTheme("navidad");
+            setRecipientName((prev) =>
+              prev === "Valentina" ? "Familia López" : prev,
+            );
+            setMessage((prev) =>
+              prev === THEMES.hotwheels.defaultMessage
+                ? NAVIDAD_RELATIONS[0].defaultMessage
+                : prev,
+            );
+            setMusicUrl((prev) => prev || defaultXmasSong.url);
+            setSongTitle((prev) =>
+              prev === THEMES.hotwheels.defaultSong
+                ? defaultXmasSong.title
+                : prev,
+            );
+            setMusicStartSeconds(defaultXmasSong.startSeconds);
+          }
+        }
+      })
+      .catch(() => {
+        // Keep seasonal theme hidden if network check fails
+      });
   }, []);
 
   const handleDetectMyLocation = async () => {
@@ -214,12 +251,56 @@ export default function BuilderDashboardPage() {
   }, [isPreviewPlaying]);
 
   const handleSelectTheme = (nextTheme: ThemeId) => {
+    hasUserPickedThemeRef.current = true;
     setTheme(nextTheme);
-    if (!hasCustomMessage) {
-      setMessage(THEMES[nextTheme].defaultMessage);
+    const isCurrentlyChristmasPreset = CHRISTMAS_PRESET_SONGS.some(
+      (song) => song.url === musicUrl,
+    );
+
+    if (nextTheme === "navidad") {
+      setRecipientName((prev) =>
+        prev === "Valentina" ? "Familia López" : prev,
+      );
+      if (!hasCustomMessage) {
+        const matchedRelation = NAVIDAD_RELATIONS.find(
+          (r) => r.label === recipientRelation,
+        );
+        setMessage(
+          matchedRelation?.defaultMessage || THEMES.navidad.defaultMessage,
+        );
+      }
+      if (!musicUrl || !hasCustomSong) {
+        const defaultXmasSong = CHRISTMAS_PRESET_SONGS[0];
+        setMusicUrl(defaultXmasSong.url);
+        setSongTitle(defaultXmasSong.title);
+        setMusicStartSeconds(defaultXmasSong.startSeconds);
+        setHasCustomSong(false);
+      }
+    } else {
+      setRecipientName((prev) =>
+        prev === "Familia López" ? "Valentina" : prev,
+      );
+      if (!hasCustomMessage) {
+        setMessage(THEMES[nextTheme].defaultMessage);
+      }
+      if (isCurrentlyChristmasPreset) {
+        setMusicUrl("");
+        setMusicStartSeconds(45);
+        setSongTitle(THEMES[nextTheme].defaultSong);
+        setHasCustomSong(false);
+      } else if (!hasCustomSong) {
+        setSongTitle(THEMES[nextTheme].defaultSong);
+      }
     }
-    if (!hasCustomSong) {
-      setSongTitle(THEMES[nextTheme].defaultSong);
+  };
+
+  const handleSelectNavidadRelation = (relationLabel: string) => {
+    setRecipientRelation(relationLabel);
+    if (!hasCustomMessage) {
+      const matched = NAVIDAD_RELATIONS.find((r) => r.label === relationLabel);
+      if (matched) {
+        setMessage(matched.defaultMessage);
+      }
     }
   };
 
@@ -289,15 +370,25 @@ export default function BuilderDashboardPage() {
 
   const handleFillSuggestedReasons = () => {
     setSurpriseReasons(
-      getDefaultSurpriseReasons(theme, recipientName, daysTogether),
+      getDefaultSurpriseReasons(
+        theme,
+        recipientName,
+        daysTogether,
+        theme === "navidad" ? recipientRelation : undefined,
+      ),
     );
   };
+
+  const isNavidad = theme === "navidad";
+  const visibleThemes = getVisibleThemes(navidadEnabled);
+  const christmasCountdown = calculateChristmasCountdown(nowTimestamp);
 
   const currentGift: GiftData = {
     slug: "vista-previa",
     theme,
     senderName,
     recipientName,
+    recipientRelation: isNavidad ? recipientRelation : undefined,
     message,
     imageUrl,
     galleryImages,
@@ -313,6 +404,14 @@ export default function BuilderDashboardPage() {
   const daysTogether = calculateDaysTogether(startDate, nowTimestamp);
   const activeThemeMeta = THEMES[theme];
   const stepMeta = WIZARD_STEPS[currentStep - 1];
+  const activeStepTitle =
+    currentStep === 4 && isNavidad
+      ? "Sube tu foto y elige canción navideña"
+      : stepMeta.title;
+  const activeStepSubtitle =
+    currentStep === 4 && isNavidad
+      ? "Añade una foto especial, selecciona una canción navideña lista para sonar y deja que la cuenta regresiva al 25 de Diciembre funcione sola."
+      : stepMeta.subtitle;
   const totalSteps = WIZARD_STEPS.length;
   const progressPercent = Math.round((currentStep / totalSteps) * 100);
 
@@ -418,7 +517,9 @@ export default function BuilderDashboardPage() {
             ) : (
               <>
                 <Link
-                  href="/d/demo-hotwheels"
+                  href={
+                    navidadEnabled ? "/d/demo-navidad" : "/d/demo-hotwheels"
+                  }
                   className="hidden md:inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs font-medium text-zinc-300 transition-colors shrink-0 whitespace-nowrap"
                 >
                   <Sparkles className="w-3.5 h-3.5 text-amber-400" />
@@ -458,7 +559,7 @@ export default function BuilderDashboardPage() {
             <div className="absolute -top-24 left-1/4 w-96 h-96 rounded-full bg-amber-500/10 blur-3xl pointer-events-none" />
             <div className="absolute top-32 right-1/4 w-96 h-96 rounded-full bg-rose-500/10 blur-3xl pointer-events-none" />
 
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="max-w-7xl mx-auto px-6 sm:px-6 lg:px-8">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
                 {/* Left Hero Copy */}
                 <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
@@ -479,9 +580,11 @@ export default function BuilderDashboardPage() {
 
                   <p className="text-base sm:text-lg text-zinc-400 max-w-2xl mx-auto lg:mx-0 leading-relaxed">
                     Convierte un carrito Hot Wheels, un ramo de Flores Amarillas
-                    o un regalo de aniversario en una experiencia interactiva
-                    con su foto favorita, música especial, dedicatoria y un
-                    contador en vivo de los días que llevan juntos.
+                    {navidadEnabled
+                      ? ", un regalo de aniversario o un obsequio de Navidad"
+                      : " o un regalo de aniversario"}{" "}
+                    en una experiencia interactiva con su foto favorita, música
+                    especial, dedicatoria y contador en vivo.
                   </p>
 
                   {/* Primary & Secondary CTAs */}
@@ -497,7 +600,9 @@ export default function BuilderDashboardPage() {
                     </button>
 
                     <Link
-                      href="/d/demo-hotwheels"
+                      href={
+                        navidadEnabled ? "/d/demo-navidad" : "/d/demo-hotwheels"
+                      }
                       className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-4 rounded-2xl font-semibold text-sm bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 transition-colors"
                     >
                       <Smartphone className="w-4 h-4 text-amber-400" />
@@ -532,8 +637,8 @@ export default function BuilderDashboardPage() {
 
                 {/* Right Hero Interactive Phone Showcase */}
                 <div className="lg:col-span-5 flex flex-col items-center">
-                  <div className="mb-3.5 flex items-center justify-center gap-1.5 w-full max-w-sm">
-                    {THEME_LIST.map((item) => (
+                  <div className="mb-3.5 flex flex-wrap items-center justify-center gap-1.5 w-full max-w-sm">
+                    {visibleThemes.map((item) => (
                       <button
                         key={item.id}
                         type="button"
@@ -541,7 +646,9 @@ export default function BuilderDashboardPage() {
                         className={`px-2.5 sm:px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold border transition-all cursor-pointer whitespace-nowrap ${
                           theme === item.id
                             ? "bg-zinc-100 text-zinc-950 border-white shadow"
-                            : "bg-zinc-900 text-zinc-400 border-zinc-800 hover:text-zinc-200"
+                            : item.id === "navidad"
+                              ? "bg-red-950/60 text-amber-200 border-amber-400/40 hover:border-amber-300"
+                              : "bg-zinc-900 text-zinc-400 border-zinc-800 hover:text-zinc-200"
                         }`}
                       >
                         {item.emoji}{" "}
@@ -563,11 +670,19 @@ export default function BuilderDashboardPage() {
                       ...currentGift,
                       songTitle: currentGift.musicUrl
                         ? currentGift.songTitle
-                        : DEFAULT_DEMO_SONG_TITLE,
-                      musicUrl: currentGift.musicUrl || DEFAULT_DEMO_MUSIC_URL,
+                        : theme === "navidad"
+                          ? CHRISTMAS_PRESET_SONGS[0].title
+                          : DEFAULT_DEMO_SONG_TITLE,
+                      musicUrl:
+                        currentGift.musicUrl ||
+                        (theme === "navidad"
+                          ? CHRISTMAS_PRESET_SONGS[0].url
+                          : DEFAULT_DEMO_MUSIC_URL),
                       musicStartSeconds: currentGift.musicUrl
                         ? currentGift.musicStartSeconds
-                        : 58,
+                        : theme === "navidad"
+                          ? CHRISTMAS_PRESET_SONGS[0].startSeconds
+                          : 58,
                     }}
                   />
                 </div>
@@ -577,7 +692,7 @@ export default function BuilderDashboardPage() {
 
           {/* SECTION 2: WHAT YOU WILL FIND / 3 VIRAL THEMES */}
           <section className="py-16 sm:py-20 border-b border-zinc-900 bg-zinc-950">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+            <div className="max-w-7xl mx-auto px-6 sm:px-6 lg:px-8 space-y-10">
               <div className="text-center max-w-2xl mx-auto space-y-2.5">
                 <span className="text-xs font-bold uppercase tracking-widest text-amber-400">
                   Catálogo de Experiencias
@@ -586,19 +701,28 @@ export default function BuilderDashboardPage() {
                   ¿Qué encontrarás en DetallesQR?
                 </h2>
                 <p className="text-sm sm:text-base text-zinc-400">
-                  Tres diseños coleccionables pensados para las fechas más
-                  especiales. Elige tu favorito y personalízalo paso a paso.
+                  {navidadEnabled
+                    ? "Diseños coleccionables pensados para las fechas más especiales, incluyendo nuestra edición de temporada de Navidad para familia, amigos o pareja."
+                    : "Tres diseños coleccionables pensados para las fechas más especiales. Elige tu favorito y personalízalo paso a paso."}
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {THEME_LIST.map((item) => {
+              <div
+                className={`grid grid-cols-1 gap-6 ${
+                  visibleThemes.length >= 4
+                    ? "md:grid-cols-2 lg:grid-cols-4"
+                    : "md:grid-cols-3"
+                }`}
+              >
+                {visibleThemes.map((item) => {
                   const cardStyle =
                     item.id === "hotwheels"
                       ? "from-sky-950/50 via-zinc-900 to-zinc-950 border-sky-500/30 hover:border-orange-500/60"
                       : item.id === "flores"
                         ? "from-amber-950/40 via-zinc-900 to-zinc-950 border-amber-500/30 hover:border-amber-400/60"
-                        : "from-rose-950/40 via-zinc-900 to-zinc-950 border-rose-500/30 hover:border-rose-400/60";
+                        : item.id === "navidad"
+                          ? "from-red-950/50 via-emerald-950/35 to-zinc-950 border-amber-400/45 hover:border-amber-300/80"
+                          : "from-rose-950/40 via-zinc-900 to-zinc-950 border-rose-500/30 hover:border-rose-400/60";
 
                   return (
                     <div
@@ -606,11 +730,18 @@ export default function BuilderDashboardPage() {
                       className={`rounded-3xl bg-gradient-to-b border p-6 flex flex-col justify-between transition-all hover:-translate-y-1 shadow-xl ${cardStyle}`}
                     >
                       <div className="space-y-4">
-                        <div className="flex items-center justify-between">
+                        <div className="flex items-center justify-between gap-2">
                           <span className="text-4xl">{item.emoji}</span>
-                          <span className="px-3 py-1 rounded-full text-[11px] font-bold bg-zinc-950/80 border border-zinc-800 text-zinc-300">
-                            {item.pricePen}
-                          </span>
+                          <div className="flex items-center gap-1.5">
+                            {item.isSeasonal && (
+                              <span className="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-red-600/25 border border-amber-300/45 text-amber-200">
+                                Temporada
+                              </span>
+                            )}
+                            <span className="px-3 py-1 rounded-full text-[11px] font-bold bg-zinc-950/80 border border-zinc-800 text-zinc-300">
+                              {item.pricePen}
+                            </span>
+                          </div>
                         </div>
                         <div>
                           <h3 className="text-xl font-bold text-white">
@@ -642,7 +773,7 @@ export default function BuilderDashboardPage() {
 
           {/* SECTION 3: INCLUDED FEATURES & HOW IT WORKS */}
           <section className="py-16 sm:py-20 bg-zinc-900/30">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+            <div className="max-w-7xl mx-auto px-6 sm:px-6 lg:px-8 space-y-12">
               <div className="text-center max-w-2xl mx-auto space-y-2">
                 <span className="text-xs font-bold uppercase tracking-widest text-rose-400">
                   Experiencia Interactiva Completa
@@ -784,7 +915,10 @@ export default function BuilderDashboardPage() {
                           Paso {currentStep} de {totalSteps}
                           <span className="sm:hidden">
                             {" "}
-                            • {stepMeta.shortTitle}
+                            •{" "}
+                            {currentStep === 4 && isNavidad
+                              ? "Foto y Música"
+                              : stepMeta.shortTitle}
                           </span>
                         </span>
                       </div>
@@ -843,7 +977,9 @@ export default function BuilderDashboardPage() {
                                     : "text-zinc-500"
                               }`}
                             >
-                              {step.shortTitle}
+                              {step.id === 4 && isNavidad
+                                ? "Foto y Música"
+                                : step.shortTitle}
                             </span>
                           </button>
                         );
@@ -868,24 +1004,32 @@ export default function BuilderDashboardPage() {
                       {/* Step Title & Subtitle */}
                       <div className="space-y-1.5">
                         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
-                          {stepMeta.title}
+                          {activeStepTitle}
                         </h1>
                         <p className="text-sm text-zinc-400 leading-relaxed">
-                          {stepMeta.subtitle}
+                          {activeStepSubtitle}
                         </p>
                       </div>
 
                       {/* STEP 1: Theme Selection */}
                       {currentStep === 1 && (
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 pt-1">
-                          {THEME_LIST.map((item) => {
+                        <div
+                          className={`grid grid-cols-1 gap-3.5 pt-1 ${
+                            visibleThemes.length >= 4
+                              ? "sm:grid-cols-2"
+                              : "sm:grid-cols-3"
+                          }`}
+                        >
+                          {visibleThemes.map((item) => {
                             const isSelected = theme === item.id;
                             const activeBorder =
                               item.id === "hotwheels"
                                 ? "border-orange-500 bg-gradient-to-b from-sky-950/70 to-orange-950/35 shadow-xl shadow-orange-500/15 scale-[1.01]"
                                 : item.id === "flores"
                                   ? "border-amber-400 bg-gradient-to-b from-amber-950/60 to-zinc-900 shadow-xl shadow-amber-400/15 scale-[1.01]"
-                                  : "border-rose-500 bg-gradient-to-b from-rose-950/60 to-zinc-900 shadow-xl shadow-rose-500/15 scale-[1.01]";
+                                  : item.id === "navidad"
+                                    ? "border-amber-400 bg-gradient-to-b from-red-950/75 via-emerald-950/45 to-zinc-900 shadow-xl shadow-red-600/20 scale-[1.01]"
+                                    : "border-rose-500 bg-gradient-to-b from-rose-950/60 to-zinc-900 shadow-xl shadow-rose-500/15 scale-[1.01]";
 
                             return (
                               <button
@@ -898,6 +1042,11 @@ export default function BuilderDashboardPage() {
                                     : "border-zinc-800 bg-zinc-950/70 hover:border-zinc-700 hover:bg-zinc-900"
                                 }`}
                               >
+                                {item.isSeasonal && !isSelected && (
+                                  <span className="absolute top-3.5 right-3.5 px-2 py-0.5 rounded-full bg-red-600/25 border border-amber-300/40 text-amber-200 text-[10px] font-bold uppercase tracking-wider">
+                                    Temporada
+                                  </span>
+                                )}
                                 {isSelected && (
                                   <span className="absolute top-3.5 right-3.5 w-6 h-6 rounded-full bg-white text-zinc-950 flex items-center justify-center shadow">
                                     <Check className="w-3.5 h-3.5 stroke-[3]" />
@@ -925,6 +1074,45 @@ export default function BuilderDashboardPage() {
                       {/* STEP 2: Sender & Recipient Names */}
                       {currentStep === 2 && (
                         <div className="space-y-5 pt-1">
+                          {isNavidad && (
+                            <div className="rounded-2xl bg-gradient-to-r from-red-950/60 via-emerald-950/40 to-zinc-950 border border-amber-400/35 p-4 space-y-2.5">
+                              <p className="text-xs font-semibold uppercase tracking-wider text-amber-200 flex items-center gap-1.5">
+                                <Snowflake className="w-3.5 h-3.5 text-amber-300" />
+                                <span>
+                                  ¿Para quién es este detalle navideño?
+                                  (Vínculo)
+                                </span>
+                              </p>
+                              <div className="flex flex-wrap gap-2">
+                                {NAVIDAD_RELATIONS.map((rel) => {
+                                  const active =
+                                    recipientRelation === rel.label;
+                                  return (
+                                    <button
+                                      key={rel.id}
+                                      type="button"
+                                      onClick={() =>
+                                        handleSelectNavidadRelation(rel.label)
+                                      }
+                                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
+                                        active
+                                          ? "bg-amber-400 text-zinc-950 border-amber-300 shadow"
+                                          : "bg-zinc-950/80 text-zinc-300 border-zinc-800 hover:border-amber-400/40 hover:text-amber-100"
+                                      }`}
+                                    >
+                                      <span>{rel.emoji}</span>
+                                      <span>{rel.label}</span>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                              <p className="text-[11px] text-amber-100/70">
+                                El mensaje, los deseos sorpresa y la tarjeta se
+                                adaptan automáticamente a tu relación.
+                              </p>
+                            </div>
+                          )}
+
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div className="space-y-2 rounded-2xl bg-zinc-950/70 border border-zinc-800/90 p-4">
                               <label
@@ -965,7 +1153,11 @@ export default function BuilderDashboardPage() {
                                 onChange={(e) =>
                                   setRecipientName(e.target.value)
                                 }
-                                placeholder="Ej. Valentina"
+                                placeholder={
+                                  isNavidad
+                                    ? "Ej. Familia López / Mamá / Carlos"
+                                    : "Ej. Valentina"
+                                }
                                 className="w-full rounded-xl bg-zinc-900 border border-zinc-800 px-4 py-3 text-base font-medium text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:ring-2 focus:ring-amber-400/50 focus:border-amber-400/50 transition-all"
                               />
                               <p className="text-[11px] text-zinc-500">
@@ -982,8 +1174,9 @@ export default function BuilderDashboardPage() {
                               >
                                 <MapPin className="w-3.5 h-3.5 text-emerald-400" />
                                 <span>
-                                  ¿Desde qué ciudad o país se envía? (Para el
-                                  Mapa de Parejas)
+                                  {isNavidad
+                                    ? "¿Desde qué ciudad o país envías tu saludo navideño?"
+                                    : "¿Desde qué ciudad o país se envía? (Para el Mapa de Parejas)"}
                                 </span>
                               </label>
 
@@ -1084,19 +1277,35 @@ export default function BuilderDashboardPage() {
                               className="text-xs font-semibold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5"
                             >
                               <MessageSquareHeart className="w-4 h-4 text-rose-400" />
-                              <span>Tu Dedicatoria Personalizada</span>
+                              <span>
+                                {isNavidad
+                                  ? `Tu Carta Navideña (${recipientRelation})`
+                                  : "Tu Dedicatoria Personalizada"}
+                              </span>
                             </label>
                             <button
                               type="button"
                               onClick={() => {
-                                setMessage(activeThemeMeta.defaultMessage);
+                                if (isNavidad) {
+                                  const matched = NAVIDAD_RELATIONS.find(
+                                    (r) => r.label === recipientRelation,
+                                  );
+                                  setMessage(
+                                    matched?.defaultMessage ||
+                                      activeThemeMeta.defaultMessage,
+                                  );
+                                } else {
+                                  setMessage(activeThemeMeta.defaultMessage);
+                                }
                                 setHasCustomMessage(false);
                               }}
                               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-400/10 hover:bg-amber-400/20 border border-amber-400/30 text-xs font-semibold text-amber-300 transition-colors cursor-pointer"
                             >
                               <Wand2 className="w-3.5 h-3.5" />
                               <span>
-                                Usar frase sugerida ({activeThemeMeta.name})
+                                {isNavidad
+                                  ? `Usar mensaje (${recipientRelation})`
+                                  : `Usar frase sugerida (${activeThemeMeta.name})`}
                               </span>
                             </button>
                           </div>
@@ -1131,13 +1340,15 @@ export default function BuilderDashboardPage() {
                                 <p className="text-xs font-semibold uppercase tracking-wider text-zinc-300 flex items-center gap-1.5">
                                   <Gift className="w-3.5 h-3.5 text-amber-400" />
                                   <span>
-                                    3 Motivos del Momento Sorpresa (Opcional)
+                                    {isNavidad
+                                      ? "3 Deseos de Navidad (Opcional)"
+                                      : "3 Motivos del Momento Sorpresa (Opcional)"}
                                   </span>
                                 </p>
                                 <p className="text-[11px] text-zinc-500">
-                                  Se revelan con animación cuando tu pareja toca
-                                  el botón sorpresa. Si dejas alguno vacío,
-                                  usamos uno bonito automático.
+                                  {isNavidad
+                                    ? "Se revelan con lluvia de nieve y estrellas al abrir el regalo sorpresa. Si dejas alguno vacío, usamos deseos bonitos según el vínculo."
+                                    : "Se revelan con animación cuando tu pareja toca el botón sorpresa. Si dejas alguno vacío, usamos uno bonito automático."}
                                 </p>
                               </div>
                               <button
@@ -1146,7 +1357,11 @@ export default function BuilderDashboardPage() {
                                 className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-400/10 hover:bg-amber-400/20 border border-amber-400/30 text-[11px] font-semibold text-amber-300 transition-colors cursor-pointer shrink-0"
                               >
                                 <Sparkles className="w-3 h-3" />
-                                <span>Sugerir 3 motivos</span>
+                                <span>
+                                  {isNavidad
+                                    ? "Sugerir 3 deseos"
+                                    : "Sugerir 3 motivos"}
+                                </span>
                               </button>
                             </div>
 
@@ -1156,6 +1371,7 @@ export default function BuilderDashboardPage() {
                                   theme,
                                   recipientName,
                                   daysTogether,
+                                  isNavidad ? recipientRelation : undefined,
                                 )[idx];
                                 return (
                                   <div
@@ -1176,7 +1392,11 @@ export default function BuilderDashboardPage() {
                                         )
                                       }
                                       placeholder={suggested}
-                                      aria-label={`Motivo sorpresa ${idx + 1}`}
+                                      aria-label={
+                                        isNavidad
+                                          ? `Deseo navideño ${idx + 1}`
+                                          : `Motivo sorpresa ${idx + 1}`
+                                      }
                                       className="w-full rounded-xl bg-zinc-900 border border-zinc-800 px-3.5 py-2.5 text-xs sm:text-sm text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:ring-2 focus:ring-amber-400/50 transition-all"
                                     />
                                   </div>
@@ -1329,31 +1549,53 @@ export default function BuilderDashboardPage() {
                               </div>
                             </div>
 
-                            {/* Start Date */}
-                            <div className="sm:col-span-5 space-y-1.5">
-                              <div className="flex items-center justify-between">
-                                <label
-                                  htmlFor="startDate"
-                                  className="text-xs font-semibold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5"
-                                >
-                                  <Calendar className="w-3.5 h-3.5 text-emerald-400" />
-                                  <span>Fecha de inicio</span>
-                                </label>
-                                <span className="text-xs font-bold text-emerald-400 tabular-nums">
-                                  {daysTogether} días
+                            {/* Start Date (Romantic) OR Automatic Christmas Countdown (Navidad) */}
+                            {isNavidad ? (
+                              <div className="sm:col-span-5 space-y-1.5">
+                                <span className="text-xs font-semibold uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
+                                  <Snowflake className="w-3.5 h-3.5 text-amber-300" />
+                                  <span>Cuenta Regresiva Navideña</span>
                                 </span>
+                                <div className="rounded-2xl bg-gradient-to-br from-red-950/60 via-emerald-950/40 to-zinc-950 border border-amber-400/35 p-3.5 space-y-1.5">
+                                  <p className="text-sm font-bold text-amber-100">
+                                    🎄 {christmasCountdown.headline}
+                                  </p>
+                                  <p className="text-[11px] text-amber-200/80">
+                                    {christmasCountdown.sublabel}
+                                  </p>
+                                  <p className="text-[11px] text-zinc-400 pt-0.5 leading-relaxed">
+                                    Se calcula automáticamente al 25 de
+                                    Diciembre y Año Nuevo (no necesitas elegir
+                                    fecha de pareja).
+                                  </p>
+                                </div>
                               </div>
-                              <input
-                                id="startDate"
-                                type="date"
-                                value={startDate}
-                                onChange={(e) => setStartDate(e.target.value)}
-                                className="w-full rounded-2xl bg-zinc-950 border border-zinc-800 px-3.5 py-3.5 text-sm text-zinc-100 focus:outline-none focus:ring-2 focus:ring-amber-400/50 focus:border-amber-400/50 transition-all [color-scheme:dark]"
-                              />
-                              <p className="text-[11px] text-zinc-500">
-                                Calcula los días juntos automáticamente.
-                              </p>
-                            </div>
+                            ) : (
+                              <div className="sm:col-span-5 space-y-1.5">
+                                <div className="flex items-center justify-between">
+                                  <label
+                                    htmlFor="startDate"
+                                    className="text-xs font-semibold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5"
+                                  >
+                                    <Calendar className="w-3.5 h-3.5 text-emerald-400" />
+                                    <span>Fecha de inicio</span>
+                                  </label>
+                                  <span className="text-xs font-bold text-emerald-400 tabular-nums">
+                                    {daysTogether} días
+                                  </span>
+                                </div>
+                                <input
+                                  id="startDate"
+                                  type="date"
+                                  value={startDate}
+                                  onChange={(e) => setStartDate(e.target.value)}
+                                  className="w-full rounded-2xl bg-zinc-950 border border-zinc-800 px-3.5 py-3.5 text-sm text-zinc-100 focus:outline-none focus:ring-2 focus:ring-amber-400/50 focus:border-amber-400/50 transition-all [color-scheme:dark]"
+                                />
+                                <p className="text-[11px] text-zinc-500">
+                                  Calcula los días juntos automáticamente.
+                                </p>
+                              </div>
+                            )}
                           </div>
 
                           {/* Instagram-Stories-Style Spotify / YouTube Fragment Selector */}
@@ -1415,10 +1657,14 @@ export default function BuilderDashboardPage() {
                               </div>
                               <div className="rounded-xl bg-zinc-900/70 p-3 border border-zinc-800/60">
                                 <span className="text-zinc-500 block">
-                                  Contador activo
+                                  {isNavidad
+                                    ? "Vínculo / Temporada"
+                                    : "Contador activo"}
                                 </span>
                                 <span className="font-semibold text-emerald-400 mt-0.5 block">
-                                  {daysTogether} días juntos ({startDate})
+                                  {isNavidad
+                                    ? `${recipientRelation} • 🎄 ${christmasCountdown.headline}`
+                                    : `${daysTogether} días juntos (${startDate})`}
                                 </span>
                               </div>
                             </div>
@@ -1484,8 +1730,10 @@ export default function BuilderDashboardPage() {
                           <span className="sm:hidden">Siguiente</span>
                           <span className="hidden sm:inline">
                             Siguiente:{" "}
-                            {WIZARD_STEPS[currentStep]?.shortTitle ||
-                              "Continuar"}
+                            {WIZARD_STEPS[currentStep]?.id === 4 && isNavidad
+                              ? "Foto y Música"
+                              : WIZARD_STEPS[currentStep]?.shortTitle ||
+                                "Continuar"}
                           </span>
                           <ArrowRight className="w-4 h-4 shrink-0" />
                         </button>

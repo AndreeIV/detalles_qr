@@ -88,6 +88,7 @@ const THEME_SYMBOLS: Record<ThemeId, [string, string, string]> = {
   hotwheels: ["🏎️", "🔥", "⚡"],
   flores: ["🌻", "✨", "🌼"],
   aniversario: ["❤️", "✨", "💖"],
+  navidad: ["❄️", "🎄", "✨"],
 };
 
 export default function AmbientBackground({
@@ -109,11 +110,17 @@ export default function AmbientBackground({
             orb2: "bg-yellow-500/15",
             orb3: "bg-orange-400/15",
           }
-        : {
-            orb1: "bg-rose-500/20",
-            orb2: "bg-pink-600/15",
-            orb3: "bg-red-600/15",
-          };
+        : theme === "navidad"
+          ? {
+              orb1: "bg-red-600/20",
+              orb2: "bg-emerald-500/20",
+              orb3: "bg-amber-400/15",
+            }
+          : {
+              orb1: "bg-rose-500/20",
+              orb2: "bg-pink-600/15",
+              orb3: "bg-red-600/15",
+            };
 
   return (
     <div

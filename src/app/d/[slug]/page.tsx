@@ -14,11 +14,13 @@ import { Suspense, useCallback, useEffect, useState } from "react";
 import AmbientBackground from "@/components/AmbientBackground";
 import GiftExperience from "@/components/GiftExperience";
 import {
+  CHRISTMAS_PRESET_SONGS,
   createDemoGiftForSlug,
   DEFAULT_DEMO_MUSIC_URL,
   DEFAULT_DEMO_SONG_TITLE,
   fetchGiftCloudOrLocal,
   type GiftData,
+  getVisibleThemes,
   isGiftApproved,
   THEMES,
   type ThemeId,
@@ -35,6 +37,7 @@ function RecipientExperienceContent() {
   );
   const [isLoadingGift, setIsLoadingGift] = useState(!isDemoRoute);
   const [isRechecking, setIsRechecking] = useState(false);
+  const [navidadEnabled, setNavidadEnabled] = useState(false);
 
   const loadGiftData = useCallback(async () => {
     if (isDemoRoute) {
@@ -54,7 +57,19 @@ function RecipientExperienceContent() {
     if (isDemoRoute) {
       setGift(createDemoGiftForSlug(slug));
       setIsLoadingGift(false);
-      return;
+      fetch("/api/settings", { cache: "no-store" })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (isMounted && data && typeof data.navidadEnabled === "boolean") {
+            setNavidadEnabled(data.navidadEnabled);
+          }
+        })
+        .catch(() => {
+          // Ignore settings fetch error in demo mode
+        });
+      return () => {
+        isMounted = false;
+      };
     }
 
     setIsLoadingGift(true);
@@ -77,20 +92,44 @@ function RecipientExperienceContent() {
 
   const handleQuickDemoTheme = (nextTheme: ThemeId) => {
     const meta = THEMES[nextTheme];
-    setGift((prev) =>
-      prev
-        ? {
-            ...prev,
-            theme: nextTheme,
-            message: meta.defaultMessage,
-            songTitle: DEFAULT_DEMO_SONG_TITLE,
-            musicUrl: prev.musicUrl || DEFAULT_DEMO_MUSIC_URL,
-          }
-        : createDemoGiftForSlug(slug),
-    );
+    setGift((prev) => {
+      if (!prev) return createDemoGiftForSlug(slug);
+      if (nextTheme === "navidad") {
+        const defaultXmas = CHRISTMAS_PRESET_SONGS[0];
+        return {
+          ...prev,
+          theme: "navidad",
+          recipientName:
+            prev.recipientName === "Valentina"
+              ? "Familia López"
+              : prev.recipientName,
+          recipientRelation: prev.recipientRelation || "Familia",
+          message: meta.defaultMessage,
+          songTitle: defaultXmas.title,
+          musicUrl: defaultXmas.url,
+          musicStartSeconds: defaultXmas.startSeconds,
+        };
+      }
+      return {
+        ...prev,
+        theme: nextTheme,
+        recipientName:
+          prev.recipientName === "Familia López"
+            ? "Valentina"
+            : prev.recipientName,
+        recipientRelation: undefined,
+        message: meta.defaultMessage,
+        songTitle: DEFAULT_DEMO_SONG_TITLE,
+        musicUrl: DEFAULT_DEMO_MUSIC_URL,
+        musicStartSeconds: 58,
+      };
+    });
   };
 
   const activeTheme: ThemeId = gift?.theme || "aniversario";
+  const demoThemeIds: ThemeId[] = getVisibleThemes(
+    navidadEnabled || activeTheme === "navidad",
+  ).map((t) => t.id);
   const isNotFound = !isDemoRoute && !isLoadingGift && !gift;
   const isLockedPending =
     !isDemoRoute && !isLoadingGift && Boolean(gift) && !isGiftApproved(gift);
@@ -109,13 +148,13 @@ function RecipientExperienceContent() {
           <span>Crear el mío</span>
         </Link>
 
-        {/* ONLY shown on /d/demo-* routes so visitors can preview all 3 styles, hidden on real customer gifts! */}
+        {/* ONLY shown on /d/demo-* routes so visitors can preview active styles, hidden on real customer gifts! */}
         {isDemoRoute && (
           <div className="pointer-events-auto inline-flex items-center gap-1 p-1 pl-3 rounded-full bg-zinc-900/90 border border-zinc-800 backdrop-blur-md shadow-lg">
             <span className="text-[10px] font-semibold uppercase tracking-wider text-amber-400 mr-0.5">
               Demo:
             </span>
-            {(["hotwheels", "flores", "aniversario"] as ThemeId[]).map((id) => (
+            {demoThemeIds.map((id) => (
               <button
                 key={id}
                 type="button"

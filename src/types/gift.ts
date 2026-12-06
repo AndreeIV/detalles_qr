@@ -1,4 +1,4 @@
-export type ThemeId = "hotwheels" | "flores" | "aniversario";
+export type ThemeId = "hotwheels" | "flores" | "aniversario" | "navidad";
 export type PaymentStatus = "pending" | "approved" | "rejected";
 
 export interface GiftData {
@@ -6,6 +6,8 @@ export interface GiftData {
   theme: ThemeId;
   senderName: string;
   recipientName: string;
+  /** Optional bond/relation for versatile seasonal themes like Navidad (e.g. Familia, Amigo/a, Mamá / Papá, Pareja) */
+  recipientRelation?: string;
   message: string;
   imageUrl: string | null;
   galleryImages?: string[];
@@ -156,6 +158,7 @@ export async function resolveSongMetadataAndAudio(
 
   try {
     let searchTerm = "";
+    let titleOnlyTerm = "";
     let oembedTitle = "";
 
     if (parsed.provider === "youtube") {
@@ -171,6 +174,9 @@ export async function resolveSongMetadataAndAudio(
         const rawTitle = (oe.title || "")
           .replace(/\(.*?\)|\[.*?\]/g, "")
           .replace(/official\s*(music\s*)?video|audio|lyrics?|hd|4k/gi, "")
+          .replace(/\s*\/\s*/g, " ")
+          .replace(/\b(19|20)\d{2}\b/g, "")
+          .replace(/\s+/g, " ")
           .trim();
         const rawAuthor = (oe.author_name || "")
           .replace(/\s*-\s*Topic$/i, "")
@@ -182,6 +188,7 @@ export async function resolveSongMetadataAndAudio(
           rawAuthor && !rawTitle.toLowerCase().includes(rawAuthor.toLowerCase())
             ? `${rawTitle} — ${rawAuthor}`
             : rawTitle;
+        titleOnlyTerm = rawTitle;
         searchTerm = `${rawTitle} ${rawAuthor}`.trim();
       }
     } else if (parsed.provider === "spotify") {
@@ -204,9 +211,19 @@ export async function resolveSongMetadataAndAudio(
     let previewAudioUrl: string | null = null;
     let finalTitle = oembedTitle || fallbackSongTitle || "Canción Especial";
 
-    if (searchTerm) {
+    const candidateTerms = Array.from(
+      new Set(
+        [
+          searchTerm,
+          titleOnlyTerm,
+          fallbackSongTitle ? fallbackSongTitle.replace(/—/g, " ").trim() : "",
+        ].filter(Boolean),
+      ),
+    );
+
+    for (const term of candidateTerms) {
       const itRes = await fetch(
-        `https://itunes.apple.com/search?term=${encodeURIComponent(searchTerm)}&entity=song&limit=1`,
+        `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&entity=song&limit=1`,
       );
       if (itRes.ok) {
         const itData = (await itRes.json()) as {
@@ -222,6 +239,7 @@ export async function resolveSongMetadataAndAudio(
           if (hit.trackName && hit.artistName) {
             finalTitle = `${hit.trackName} — ${hit.artistName}`;
           }
+          break;
         }
       }
     }
@@ -249,7 +267,92 @@ export interface ThemeMeta {
   ringColor: string;
   pricePen: string;
   defaultImageSvg: string;
+  isSeasonal?: boolean;
 }
+
+export interface PresetSongOption {
+  id: string;
+  title: string;
+  shortLabel: string;
+  url: string;
+  startSeconds: number;
+}
+
+export const CHRISTMAS_PRESET_SONGS: PresetSongOption[] = [
+  {
+    id: "mariah-christmas",
+    title: "All I Want for Christmas Is You — Mariah Carey",
+    shortLabel: "Mariah Carey",
+    url: "https://www.youtube.com/watch?v=yXQViqx6GMY",
+    startSeconds: 52,
+  },
+  {
+    id: "last-christmas",
+    title: "Last Christmas — Wham!",
+    shortLabel: "Last Christmas",
+    url: "https://www.youtube.com/watch?v=E8gmARGvPlI",
+    startSeconds: 18,
+  },
+  {
+    id: "feliz-navidad",
+    title: "Feliz Navidad — José Feliciano",
+    shortLabel: "Feliz Navidad",
+    url: "https://www.youtube.com/watch?v=N8NcQzMQN_U",
+    startSeconds: 12,
+  },
+  {
+    id: "jingle-bell-rock",
+    title: "Jingle Bell Rock — Bobby Helms",
+    shortLabel: "Jingle Bell Rock",
+    url: "https://www.youtube.com/watch?v=Z0ajuTaHBtM",
+    startSeconds: 10,
+  },
+];
+
+export interface NavidadRelationOption {
+  id: string;
+  label: string;
+  emoji: string;
+  defaultMessage: string;
+}
+
+export const NAVIDAD_RELATIONS: NavidadRelationOption[] = [
+  {
+    id: "Familia",
+    label: "Familia",
+    emoji: "👨‍👩‍👧‍👦",
+    defaultMessage:
+      "Esta Navidad quiero agradecerles por estar siempre a mi lado, por las risas compartidas y por hacer de cada encuentro el mejor regalo del año. ¡Felices Fiestas!",
+  },
+  {
+    id: "Amigo/a",
+    label: "Amigo/a",
+    emoji: "🤝",
+    defaultMessage:
+      "Gracias por tu amistad incondicional durante todo este año. Que esta Navidad te traiga paz, risas infinitas y muchos motivos nuevos para celebrar. ¡Feliz Navidad!",
+  },
+  {
+    id: "Mamá / Papá",
+    label: "Mamá / Papá",
+    emoji: "💐",
+    defaultMessage:
+      "Gracias por tu apoyo, tus consejos y tu cariño infinito en cada paso que doy. Eres mi mayor bendición hoy y siempre. ¡Te deseo una Navidad llena de luz!",
+  },
+  {
+    id: "Pareja",
+    label: "Pareja",
+    emoji: "❤️",
+    defaultMessage:
+      "De todos los regalos que existen esta Navidad, el más bonito que tengo eres tú. Gracias por llenar mi año de amor, abrazos y momentos inolvidables. ¡Feliz Navidad!",
+  },
+  {
+    id: "Persona especial",
+    label: "Persona especial",
+    emoji: "✨",
+    defaultMessage:
+      "Quise prepararte este pequeño detalle navideño para recordarte lo valioso que eres y desearte una Navidad mágica y un Año Nuevo lleno de sueños cumplidos.",
+  },
+];
 
 // Crisp inline SVG data URIs so every theme has an attractive default visual immediately
 const HOTWHEELS_DEFAULT_SVG = `data:image/svg+xml;utf8,${encodeURIComponent(`
@@ -337,6 +440,40 @@ const ANIVERSARIO_DEFAULT_SVG = `data:image/svg+xml;utf8,${encodeURIComponent(`
 </svg>
 `)}`;
 
+const NAVIDAD_DEFAULT_SVG = `data:image/svg+xml;utf8,${encodeURIComponent(`
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600">
+  <defs>
+    <linearGradient id="xmasbg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#052e16"/>
+      <stop offset="52%" stop-color="#450a0a"/>
+      <stop offset="100%" stop-color="#7f1d1d"/>
+    </linearGradient>
+    <linearGradient id="tree" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#22c55e"/>
+      <stop offset="100%" stop-color="#14532d"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="600" fill="url(#xmasbg)"/>
+  <circle cx="300" cy="240" r="195" fill="#fde047" opacity="0.09"/>
+  <g fill="#ffffff" opacity="0.65">
+    <circle cx="95" cy="110" r="4"/><circle cx="505" cy="125" r="5"/>
+    <circle cx="150" cy="240" r="3"/><circle cx="465" cy="255" r="3.5"/>
+    <circle cx="115" cy="390" r="4.5"/><circle cx="495" cy="405" r="4"/>
+    <circle cx="210" cy="95" r="3"/><circle cx="395" cy="88" r="4"/>
+  </g>
+  <rect x="276" y="420" width="48" height="62" rx="6" fill="#78350f"/>
+  <polygon points="300,130 190,260 410,260" fill="url(#tree)"/>
+  <polygon points="300,195 160,345 440,345" fill="url(#tree)"/>
+  <polygon points="300,265 130,430 470,430" fill="url(#tree)"/>
+  <polygon points="300,82 313,115 348,118 321,140 329,174 300,155 271,174 279,140 252,118 287,115" fill="#facc15"/>
+  <circle cx="255" cy="240" r="11" fill="#ef4444"/><circle cx="342" cy="245" r="10" fill="#facc15"/>
+  <circle cx="228" cy="322" r="12" fill="#fde047"/><circle cx="302" cy="312" r="11" fill="#ef4444"/>
+  <circle cx="372" cy="328" r="11" fill="#38bdf8"/><circle cx="205" cy="400" r="12" fill="#ef4444"/>
+  <circle cx="295" cy="395" r="12" fill="#facc15"/><circle cx="392" cy="402" r="12" fill="#fb7185"/>
+  <text x="300" y="535" text-anchor="middle" fill="#fef08a" font-family="Georgia, serif" font-size="25" font-style="italic">¡Feliz Navidad y Próspero Año Nuevo!</text>
+</svg>
+`)}`;
+
 export const THEMES: Record<ThemeId, ThemeMeta> = {
   hotwheels: {
     id: "hotwheels",
@@ -380,22 +517,74 @@ export const THEMES: Record<ThemeId, ThemeMeta> = {
     pricePen: "S/ 14.90",
     defaultImageSvg: ANIVERSARIO_DEFAULT_SVG,
   },
+  navidad: {
+    id: "navidad",
+    name: "Navidad",
+    emoji: "🎄",
+    tagline: "Edición Temporada • Para Familia, Amigos o Pareja",
+    badgeText: "EDICIÓN NAVIDAD • TEMPORADA ESPECIAL",
+    defaultSong: CHRISTMAS_PRESET_SONGS[0].title,
+    defaultMessage: NAVIDAD_RELATIONS[0].defaultMessage,
+    accentGradient: "from-red-600 via-emerald-600 to-amber-400",
+    ringColor: "ring-amber-400",
+    pricePen: "S/ 14.90",
+    defaultImageSvg: NAVIDAD_DEFAULT_SVG,
+    isSeasonal: true,
+  },
 };
 
 export const THEME_LIST: ThemeMeta[] = [
   THEMES.hotwheels,
   THEMES.flores,
   THEMES.aniversario,
+  THEMES.navidad,
 ];
+
+export function getVisibleThemes(navidadEnabled: boolean): ThemeMeta[] {
+  return navidadEnabled
+    ? [THEMES.navidad, THEMES.hotwheels, THEMES.flores, THEMES.aniversario]
+    : [THEMES.hotwheels, THEMES.flores, THEMES.aniversario];
+}
 
 export function getDefaultSurpriseReasons(
   theme: ThemeId,
   recipient: string,
   totalDays: number,
+  relation?: string,
 ): [string, string, string] {
-  const name = recipient.trim() || "mi persona favorita";
+  const name = recipient.trim() || "ti";
   const daysText =
     totalDays > 0 ? totalDays.toLocaleString("es-PE") : "primeros";
+
+  if (theme === "navidad") {
+    const rel = (relation || "").toLowerCase();
+    if (rel.includes("amigo")) {
+      return [
+        `Que esta Navidad te regale tanta alegría como la que tu amistad me dio este año, ${name}.`,
+        "Que el próximo año nos encuentre celebrando más logros, risas y aventuras inolvidables.",
+        "Gracias por estar en las buenas y en las difíciles. ¡Brindo por muchos años más de amistad!",
+      ];
+    }
+    if (rel.includes("mamá") || rel.includes("papá")) {
+      return [
+        `Gracias por tu amor incondicional y por ser siempre mi guía y apoyo, ${name}.`,
+        "Deseo que esta Navidad llene tu corazón de salud, paz y abrazos que duren todo el año.",
+        "Que el nuevo año te devuelva multiplicado todo lo bueno que siempre nos das.",
+      ];
+    }
+    if (rel.includes("pareja")) {
+      return [
+        `Mi deseo favorito esta Navidad ya se cumplió: poder compartirla contigo, ${name}.`,
+        "Que el año nuevo nos traiga mil metas cumplidas, viajes juntos y abrazos interminables.",
+        "Gracias por hacer que cada día a tu lado brille más que las luces del árbol.",
+      ];
+    }
+    return [
+      `Que esta Navidad llene tu hogar de paz, salud y abrazos sinceros, ${name}.`,
+      "Gracias por ser parte esencial de mis mejores recuerdos de este año.",
+      "Que el próximo año venga cargado de nuevas oportunidades, alegría y sueños cumplidos.",
+    ];
+  }
 
   if (theme === "hotwheels") {
     return [
@@ -416,6 +605,95 @@ export function getDefaultSurpriseReasons(
     `Porque cada uno de estos ${daysText} días a tu lado ha dejado un recuerdo imborrable.`,
     "Porque no importa cuánto pase el tiempo, te volvería a elegir una y mil veces más.",
   ];
+}
+
+export interface ChristmasCountdownInfo {
+  isChristmasDay: boolean;
+  isPostChristmasWeek: boolean;
+  daysUntilChristmas: number;
+  daysUntilNewYear: number;
+  targetYear: number;
+  nextYear: number;
+  headline: string;
+  sublabel: string;
+}
+
+export function calculateChristmasCountdown(
+  referenceTimestamp?: number,
+): ChristmasCountdownInfo {
+  if (!referenceTimestamp) {
+    return {
+      isChristmasDay: false,
+      isPostChristmasWeek: false,
+      daysUntilChristmas: 19,
+      daysUntilNewYear: 26,
+      targetYear: 2026,
+      nextYear: 2027,
+      headline: "Faltan 19 días para Navidad",
+      sublabel: "25 de Diciembre • Espíritu navideño",
+    };
+  }
+  const ref = new Date(referenceTimestamp);
+  const year = ref.getFullYear();
+  const month = ref.getMonth() + 1;
+  const day = ref.getDate();
+
+  const MS_PER_DAY = 1000 * 60 * 60 * 24;
+  const todayUtc = Date.UTC(year, month - 1, day);
+  const christmasThisYearUtc = Date.UTC(year, 11, 25);
+  const newYearNextUtc = Date.UTC(year + 1, 0, 1);
+
+  const isChristmasDay = month === 12 && day === 25;
+  const isPostChristmasWeek = month === 12 && day > 25;
+
+  const targetChristmasYear =
+    todayUtc <= christmasThisYearUtc ? year : year + 1;
+  const nextChristmasUtc = Date.UTC(targetChristmasYear, 11, 25);
+  const daysUntilChristmas = Math.max(
+    0,
+    Math.round((nextChristmasUtc - todayUtc) / MS_PER_DAY),
+  );
+  const daysUntilNewYear = Math.max(
+    0,
+    Math.round((newYearNextUtc - todayUtc) / MS_PER_DAY),
+  );
+
+  if (isChristmasDay) {
+    return {
+      isChristmasDay: true,
+      isPostChristmasWeek: false,
+      daysUntilChristmas: 0,
+      daysUntilNewYear,
+      targetYear: year,
+      nextYear: year + 1,
+      headline: `¡Feliz Navidad ${year}!`,
+      sublabel: `Faltan ${daysUntilNewYear} días para recibir el ${year + 1}`,
+    };
+  }
+
+  if (isPostChristmasWeek) {
+    return {
+      isChristmasDay: false,
+      isPostChristmasWeek: true,
+      daysUntilChristmas,
+      daysUntilNewYear,
+      targetYear: year + 1,
+      nextYear: year + 1,
+      headline: `¡Felices Fiestas!`,
+      sublabel: `Faltan ${daysUntilNewYear} ${daysUntilNewYear === 1 ? "día" : "días"} para recibir el ${year + 1}`,
+    };
+  }
+
+  return {
+    isChristmasDay: false,
+    isPostChristmasWeek: false,
+    daysUntilChristmas,
+    daysUntilNewYear,
+    targetYear: targetChristmasYear,
+    nextYear: year + 1,
+    headline: `Navidad ${targetChristmasYear}`,
+    sublabel: `25 de diciembre de ${targetChristmasYear}`,
+  };
 }
 
 /**
@@ -1182,6 +1460,12 @@ export function createDemoGiftForSlug(slug: string): GiftData {
   const normalized = slug.toLowerCase();
   let theme: ThemeId = "flores";
   if (
+    normalized.includes("navid") ||
+    normalized.includes("xmas") ||
+    normalized.includes("christ")
+  ) {
+    theme = "navidad";
+  } else if (
     normalized.includes("hot") ||
     normalized.includes("wheel") ||
     normalized.includes("auto")
@@ -1196,17 +1480,21 @@ export function createDemoGiftForSlug(slug: string): GiftData {
   }
 
   const meta = THEMES[theme];
+  const isNavidad = theme === "navidad";
+  const defaultPreset = CHRISTMAS_PRESET_SONGS[0];
+
   return {
     slug,
     theme,
     senderName: "Mateo",
-    recipientName: "Valentina",
+    recipientName: isNavidad ? "Familia López" : "Valentina",
+    recipientRelation: isNavidad ? "Familia" : undefined,
     message: meta.defaultMessage,
     imageUrl: null,
     startDate: "2024-02-14",
-    songTitle: DEFAULT_DEMO_SONG_TITLE,
-    musicUrl: DEFAULT_DEMO_MUSIC_URL,
-    musicStartSeconds: 58,
+    songTitle: isNavidad ? defaultPreset.title : DEFAULT_DEMO_SONG_TITLE,
+    musicUrl: isNavidad ? defaultPreset.url : DEFAULT_DEMO_MUSIC_URL,
+    musicStartSeconds: isNavidad ? defaultPreset.startSeconds : 58,
     musicClipDuration: 30,
     locationName: "Lima, Perú",
   };

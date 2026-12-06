@@ -188,26 +188,40 @@ export async function POST(request: Request) {
         )
     : [];
 
+  const finalRelation =
+    typeof gift.recipientRelation === "string"
+      ? gift.recipientRelation.trim().slice(0, 40)
+      : "";
+
   const { error } = await supabase.from("gifts").insert({
     ...row,
     gallery_images: finalGalleryUrls,
     surprise_reasons: finalSurpriseReasons,
+    recipient_relation: finalRelation,
   });
 
   if (error) {
-    // Graceful fallback 1: try with gallery_images only
-    const { error: galleryOnlyErr } = await supabase.from("gifts").insert({
+    // Graceful fallback 1: without recipient_relation
+    const { error: noRelErr } = await supabase.from("gifts").insert({
       ...row,
       gallery_images: finalGalleryUrls,
+      surprise_reasons: finalSurpriseReasons,
     });
-    if (galleryOnlyErr) {
-      // Graceful fallback 2: base columns only
-      const { error: fallbackErr } = await supabase.from("gifts").insert(row);
-      if (fallbackErr) {
-        return NextResponse.json(
-          { error: `No se pudo registrar el pedido: ${fallbackErr.message}` },
-          { status: 500 },
-        );
+    if (noRelErr) {
+      // Graceful fallback 2: try with gallery_images only
+      const { error: galleryOnlyErr } = await supabase.from("gifts").insert({
+        ...row,
+        gallery_images: finalGalleryUrls,
+      });
+      if (galleryOnlyErr) {
+        // Graceful fallback 3: base columns only
+        const { error: fallbackErr } = await supabase.from("gifts").insert(row);
+        if (fallbackErr) {
+          return NextResponse.json(
+            { error: `No se pudo registrar el pedido: ${fallbackErr.message}` },
+            { status: 500 },
+          );
+        }
       }
     }
   }
@@ -217,6 +231,7 @@ export async function POST(request: Request) {
     theme,
     senderName: row.sender_name,
     recipientName: row.recipient_name,
+    recipientRelation: finalRelation || undefined,
     message: row.message,
     imageUrl: finalImageUrl,
     galleryImages: finalGalleryUrls,

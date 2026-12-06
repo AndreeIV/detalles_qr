@@ -862,7 +862,7 @@ export default function CouplesMapView({
             Todos ({couples.length})
           </button>
 
-          {THEME_LIST.map((t) => (
+          {THEME_LIST.filter((t) => t.id !== "navidad").map((t) => (
             <button
               key={t.id}
               type="button"

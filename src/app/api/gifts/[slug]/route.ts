@@ -32,34 +32,44 @@ export async function GET(
   let data: Record<string, unknown> | null = null;
   let queryError: { message: string } | null = null;
 
-  const withExtras = await supabase
+  const withAllExtras = await supabase
     .from("gifts")
-    .select(`${baseSelect}, gallery_images, surprise_reasons`)
+    .select(
+      `${baseSelect}, gallery_images, surprise_reasons, recipient_relation`,
+    )
     .eq("slug", slug)
     .maybeSingle();
 
-  if (withExtras.error) {
-    // Graceful fallback 1: try with gallery_images only
-    const withGalleryOnly = await supabase
+  if (withAllExtras.error) {
+    const withExtras = await supabase
       .from("gifts")
-      .select(`${baseSelect}, gallery_images`)
+      .select(`${baseSelect}, gallery_images, surprise_reasons`)
       .eq("slug", slug)
       .maybeSingle();
 
-    if (withGalleryOnly.error) {
-      // Graceful fallback 2: base columns only
-      const withoutGallery = await supabase
+    if (withExtras.error) {
+      const withGalleryOnly = await supabase
         .from("gifts")
-        .select(baseSelect)
+        .select(`${baseSelect}, gallery_images`)
         .eq("slug", slug)
         .maybeSingle();
-      data = (withoutGallery.data as Record<string, unknown> | null) ?? null;
-      queryError = withoutGallery.error;
+
+      if (withGalleryOnly.error) {
+        const withoutGallery = await supabase
+          .from("gifts")
+          .select(baseSelect)
+          .eq("slug", slug)
+          .maybeSingle();
+        data = (withoutGallery.data as Record<string, unknown> | null) ?? null;
+        queryError = withoutGallery.error;
+      } else {
+        data = (withGalleryOnly.data as Record<string, unknown> | null) ?? null;
+      }
     } else {
-      data = (withGalleryOnly.data as Record<string, unknown> | null) ?? null;
+      data = (withExtras.data as Record<string, unknown> | null) ?? null;
     }
   } else {
-    data = (withExtras.data as Record<string, unknown> | null) ?? null;
+    data = (withAllExtras.data as Record<string, unknown> | null) ?? null;
   }
 
   if (queryError) {
@@ -100,6 +110,7 @@ export async function GET(
         theme,
         senderName: String(data.sender_name || "Mateo"),
         recipientName: String(data.recipient_name || "Valentina"),
+        recipientRelation: String(data.recipient_relation || "") || undefined,
         message: String(data.message || ""),
         imageUrl: (data.image_url as string | null) ?? null,
         galleryImages,

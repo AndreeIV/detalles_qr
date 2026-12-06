@@ -44,6 +44,10 @@ const THEME_PALETTES: Record<ThemeId, { colors: string[]; emojis: string[] }> =
       colors: ["#fb7185", "#f43f5e", "#fda4af", "#fbbf24", "#ffffff"],
       emojis: ["❤️", "💖", "✨", "🌹", "💕", "💫"],
     },
+    navidad: {
+      colors: ["#ef4444", "#22c55e", "#facc15", "#fde68a", "#ffffff"],
+      emojis: ["🎄", "❄️", "🎁", "✨", "⭐", "🎅"],
+    },
   };
 
 export default function CelebrationBurst({

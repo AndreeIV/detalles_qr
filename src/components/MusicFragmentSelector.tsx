@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useEffect } from "react";
 import {
+  CHRISTMAS_PRESET_SONGS,
   formatSecondsToMmSs,
   parseMusicUrl,
   resolveSongMetadataAndAudio,
@@ -94,6 +95,7 @@ const CLIP_DURATIONS = [
 ];
 
 export default function MusicFragmentSelector({
+  theme,
   songTitle,
   onSongTitleChange,
   musicUrl,
@@ -175,6 +177,47 @@ export default function MusicFragmentSelector({
           ))}
         </div>
       </div>
+
+      {/* Christmas Preset Songs Picker (shown when theme === "navidad") */}
+      {theme === "navidad" && (
+        <div className="rounded-xl bg-gradient-to-r from-red-950/60 via-zinc-900/90 to-emerald-950/50 border border-amber-400/30 p-3 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[11px] font-bold text-amber-200 flex items-center gap-1.5">
+              <span>🎄 Canciones navideñas listas para elegir (1 clic):</span>
+            </p>
+            <span className="text-[10px] text-emerald-300 font-semibold hidden sm:inline">
+              O pega tu propio link abajo
+            </span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+            {CHRISTMAS_PRESET_SONGS.map((preset) => {
+              const isSelected = musicUrl.trim() === preset.url;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => {
+                    onMusicUrlChange(preset.url);
+                    onSongTitleChange(preset.title);
+                    onStartSecondsChange(preset.startSeconds);
+                    onPreviewPlayingChange(true);
+                  }}
+                  className={`text-left px-3 py-2 rounded-xl border text-xs transition-all cursor-pointer flex items-center justify-between gap-2 ${
+                    isSelected
+                      ? "bg-amber-400/20 border-amber-300 text-amber-100 font-bold shadow"
+                      : "bg-zinc-950/80 border-zinc-800 text-zinc-300 hover:border-amber-400/40 hover:text-white"
+                  }`}
+                >
+                  <span className="truncate">🎵 {preset.title}</span>
+                  {isSelected && (
+                    <CheckCircle2 className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* URL Input + Song Title */}
       <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">

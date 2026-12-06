@@ -15,6 +15,7 @@ create table if not exists public.gifts (
   image_url text,
   gallery_images jsonb not null default '[]'::jsonb,
   surprise_reasons jsonb not null default '[]'::jsonb,
+  recipient_relation text not null default '',
   start_date text not null,
   song_title text,
   music_url text,
@@ -38,6 +39,20 @@ alter table public.gifts add column if not exists payment_receipt_url text;
 alter table public.gifts add column if not exists payment_amount text not null default 'S/ 14.90';
 alter table public.gifts add column if not exists gallery_images jsonb not null default '[]'::jsonb;
 alter table public.gifts add column if not exists surprise_reasons jsonb not null default '[]'::jsonb;
+alter table public.gifts add column if not exists recipient_relation text not null default '';
+
+-- Tabla de configuración global (ej. activar o desactivar temáticas de temporada como Navidad desde /admin)
+create table if not exists public.app_settings (
+  key text primary key,
+  value_bool boolean not null default false,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.app_settings enable row level security;
+
+insert into public.app_settings (key, value_bool)
+values ('navidad_enabled', true)
+on conflict (key) do nothing;
 
 -- 2. Activar Row Level Security (RLS) y CERRAR todo acceso público directo desde el navegador.
 -- Todas las operaciones pasan exclusivamente por las API Routes del servidor Next.js con SUPABASE_SERVICE_ROLE_KEY.

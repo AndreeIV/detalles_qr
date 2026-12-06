@@ -394,17 +394,29 @@ export default function PaymentModal({
                 cream: "#fef9c3",
                 subtitle: "PRIMAVERA ETERNA • DETALLE EXCLUSIVO",
               }
-            : {
-                bgTop: "#260713",
-                bgMid: "#16050c",
-                bgBot: "#080406",
-                glowA: "rgba(244, 63, 94, 0.24)",
-                glowB: "rgba(251, 113, 133, 0.14)",
-                gold: "#fda4af",
-                goldSoft: "rgba(253, 164, 175, 0.38)",
-                cream: "#fff1f2",
-                subtitle: "NUESTRA HISTORIA • EDICIÓN ESPECIAL",
-              };
+            : displayGift.theme === "navidad"
+              ? {
+                  bgTop: "#092616",
+                  bgMid: "#360a12",
+                  bgBot: "#0c0507",
+                  glowA: "rgba(250, 204, 21, 0.24)",
+                  glowB: "rgba(220, 38, 38, 0.2)",
+                  gold: "#facc15",
+                  goldSoft: "rgba(250, 204, 21, 0.42)",
+                  cream: "#fef9c3",
+                  subtitle: "EDICIÓN NAVIDAD • REGALO ESPECIAL",
+                }
+              : {
+                  bgTop: "#260713",
+                  bgMid: "#16050c",
+                  bgBot: "#080406",
+                  glowA: "rgba(244, 63, 94, 0.24)",
+                  glowB: "rgba(251, 113, 133, 0.14)",
+                  gold: "#fda4af",
+                  goldSoft: "rgba(253, 164, 175, 0.38)",
+                  cream: "#fff1f2",
+                  subtitle: "NUESTRA HISTORIA • EDICIÓN ESPECIAL",
+                };
 
       // 1. Deep Velvet Background Gradient
       const bgGrad = ctx.createLinearGradient(0, 0, 1080, 1350);
@@ -555,13 +567,21 @@ export default function PaymentModal({
       ).slice(0, 28);
       ctx.fillStyle = palette.cream;
       ctx.font = "italic bold 42px Georgia, serif";
-      ctx.fillText(`Con todo mi cariño, ${sender}`, 540, 1198);
+      ctx.fillText(
+        displayGift.theme === "navidad"
+          ? `¡Feliz Navidad! De: ${sender}`
+          : `Con todo mi cariño, ${sender}`,
+        540,
+        1198,
+      );
 
       // Bottom Seal
       ctx.fillStyle = palette.goldSoft;
       ctx.font = "600 18px system-ui, -apple-system, sans-serif";
       ctx.fillText(
-        `DETALLESQR  •  HISTORIA DESDE ${displayGift.startDate || "HOY"}`,
+        displayGift.theme === "navidad"
+          ? `DETALLESQR  •  EDICIÓN NAVIDAD • ${displayGift.recipientRelation?.toUpperCase() || "FELICES FIESTAS"}`
+          : `DETALLESQR  •  HISTORIA DESDE ${displayGift.startDate || "HOY"}`,
         540,
         1252,
       );

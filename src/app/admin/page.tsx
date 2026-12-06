@@ -16,6 +16,7 @@ import {
   RefreshCw,
   Search,
   ShieldCheck,
+  Snowflake,
   Trash2,
   X,
   XCircle,
@@ -79,46 +80,80 @@ export default function AdminDashboardPage() {
     label: string;
   } | null>(null);
 
-  const fetchOrders = useCallback(async (pwd: string) => {
-    setIsLoading(true);
-    setAuthError("");
+  const [navidadEnabled, setNavidadEnabled] = useState<boolean>(true);
+  const [settingsTableReady, setSettingsTableReady] = useState<boolean>(true);
+  const [settingsHint, setSettingsHint] = useState<string>("");
+  const [isTogglingNavidad, setIsTogglingNavidad] = useState<boolean>(false);
+  const [settingsFeedback, setSettingsFeedback] = useState<string>("");
+
+  const fetchSeasonalSettings = useCallback(async (pwd: string) => {
     try {
-      const res = await fetch("/api/admin/orders", {
+      const res = await fetch("/api/admin/settings", {
         headers: { "x-admin-password": pwd },
         cache: "no-store",
       });
-
-      if (res.status === 401) {
-        setAuthError("Contraseña incorrecta. Verifica ADMIN_PASSWORD.");
-        setActivePassword(null);
-        if (typeof window !== "undefined") {
-          window.sessionStorage.removeItem(SESSION_KEY);
-        }
-        return false;
-      }
-
+      if (!res.ok) return;
       const data = (await res.json()) as {
-        orders?: AdminOrderItem[];
-        error?: string;
+        navidadEnabled?: boolean;
+        tableReady?: boolean;
+        hint?: string;
       };
-      if (!res.ok) {
-        setAuthError(data.error || "Error al cargar los pedidos.");
-        return false;
+      if (typeof data.navidadEnabled === "boolean") {
+        setNavidadEnabled(data.navidadEnabled);
       }
-
-      setOrders(data.orders || []);
-      setActivePassword(pwd);
-      if (typeof window !== "undefined") {
-        window.sessionStorage.setItem(SESSION_KEY, pwd);
+      if (typeof data.tableReady === "boolean") {
+        setSettingsTableReady(data.tableReady);
       }
-      return true;
+      setSettingsHint(data.hint || "");
     } catch {
-      setAuthError("No se pudo conectar con el servidor.");
-      return false;
-    } finally {
-      setIsLoading(false);
+      // Ignore transient settings error
     }
   }, []);
+
+  const fetchOrders = useCallback(
+    async (pwd: string) => {
+      setIsLoading(true);
+      setAuthError("");
+      try {
+        const res = await fetch("/api/admin/orders", {
+          headers: { "x-admin-password": pwd },
+          cache: "no-store",
+        });
+
+        if (res.status === 401) {
+          setAuthError("Contraseña incorrecta. Verifica ADMIN_PASSWORD.");
+          setActivePassword(null);
+          if (typeof window !== "undefined") {
+            window.sessionStorage.removeItem(SESSION_KEY);
+          }
+          return false;
+        }
+
+        const data = (await res.json()) as {
+          orders?: AdminOrderItem[];
+          error?: string;
+        };
+        if (!res.ok) {
+          setAuthError(data.error || "Error al cargar los pedidos.");
+          return false;
+        }
+
+        setOrders(data.orders || []);
+        setActivePassword(pwd);
+        if (typeof window !== "undefined") {
+          window.sessionStorage.setItem(SESSION_KEY, pwd);
+        }
+        void fetchSeasonalSettings(pwd);
+        return true;
+      } catch {
+        setAuthError("No se pudo conectar con el servidor.");
+        return false;
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [fetchSeasonalSettings],
+  );
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -140,6 +175,46 @@ export default function AdminDashboardPage() {
     setOrders([]);
     if (typeof window !== "undefined") {
       window.sessionStorage.removeItem(SESSION_KEY);
+    }
+  };
+
+  const handleToggleNavidad = async () => {
+    if (!activePassword || isTogglingNavidad) return;
+    setIsTogglingNavidad(true);
+    setSettingsFeedback("");
+    const nextValue = !navidadEnabled;
+    try {
+      const res = await fetch("/api/admin/settings", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          "x-admin-password": activePassword,
+        },
+        body: JSON.stringify({ navidadEnabled: nextValue }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        navidadEnabled?: boolean;
+        error?: string;
+      };
+      if (!res.ok) {
+        setSettingsFeedback(
+          data.error || "No se pudo guardar el cambio en Supabase.",
+        );
+        return;
+      }
+      setNavidadEnabled(Boolean(data.navidadEnabled));
+      setSettingsTableReady(true);
+      setSettingsHint("");
+      setSettingsFeedback(
+        nextValue
+          ? "🎄 Temática Navidad activada en toda la web."
+          : "Temática Navidad ocultada para nuevos pedidos (los QR ya creados siguen funcionando).",
+      );
+    } catch {
+      setSettingsFeedback("Error de conexión al guardar la configuración.");
+    } finally {
+      setIsTogglingNavidad(false);
     }
   };
 
@@ -387,6 +462,89 @@ export default function AdminDashboardPage() {
               S/ {approvedRevenue.toFixed(2)}
             </p>
           </div>
+        </div>
+
+        {/* Seasonal Theme Switch: Navidad (ON / OFF) */}
+        <div
+          className={`rounded-2xl border p-4 sm:p-5 transition-all ${
+            navidadEnabled
+              ? "bg-gradient-to-r from-red-950/55 via-emerald-950/40 to-zinc-900/90 border-amber-400/40"
+              : "bg-zinc-900/80 border-zinc-800"
+          }`}
+        >
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 text-sm font-bold text-white">
+                  <Snowflake className="w-4 h-4 text-amber-300 shrink-0" />
+                  <span>🎄 Temática de Temporada: Navidad</span>
+                </span>
+                <span
+                  className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border ${
+                    navidadEnabled
+                      ? "bg-emerald-500/15 border-emerald-400/40 text-emerald-300"
+                      : "bg-zinc-800 border-zinc-700 text-zinc-400"
+                  }`}
+                >
+                  {navidadEnabled ? "ACTIVA EN LA WEB" : "OCULTA"}
+                </span>
+              </div>
+              <p className="text-xs text-zinc-300/85 leading-relaxed max-w-2xl">
+                Controla cuándo aparece la temática <strong>Navidad</strong>{" "}
+                (para Familia, Amigos, Mamá/Papá o Pareja, con 4 canciones
+                navideñas) en el catálogo y el editor. Al desactivarla, los QR
+                navideños que ya vendiste siguen abriendo normalmente.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <Link
+                href="/d/demo-navidad"
+                target="_blank"
+                className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-zinc-950/80 hover:bg-zinc-800 border border-zinc-700 text-xs font-semibold text-zinc-200 transition-colors"
+              >
+                <ExternalLink className="w-3.5 h-3.5 text-amber-300" />
+                <span>Ver Demo 🎄</span>
+              </Link>
+
+              <button
+                type="button"
+                disabled={isTogglingNavidad}
+                onClick={handleToggleNavidad}
+                className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer disabled:opacity-60 ${
+                  navidadEnabled
+                    ? "bg-zinc-950 hover:bg-rose-950/70 border border-rose-500/45 text-rose-200"
+                    : "bg-gradient-to-r from-emerald-500 to-amber-400 hover:brightness-105 text-zinc-950 shadow-lg shadow-emerald-500/20"
+                }`}
+              >
+                {isTogglingNavidad ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <span>Guardando...</span>
+                  </>
+                ) : navidadEnabled ? (
+                  <span>Desactivar Navidad</span>
+                ) : (
+                  <span>🎄 Activar Navidad</span>
+                )}
+              </button>
+            </div>
+          </div>
+
+          {(!settingsTableReady || settingsHint || settingsFeedback) && (
+            <div className="mt-3 pt-3 border-t border-zinc-800/80 space-y-1">
+              {settingsFeedback && (
+                <p className="text-xs font-medium text-amber-200">
+                  {settingsFeedback}
+                </p>
+              )}
+              {!settingsTableReady && settingsHint && (
+                <p className="text-[11px] text-amber-300/90">
+                  ⚠️ {settingsHint}
+                </p>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Filter Bar + Search */}

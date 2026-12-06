@@ -141,7 +141,7 @@ export default function AmbientMusicController() {
       </div>
 
       {/* Floating Ambient Music Control Pill */}
-      <div className="fixed bottom-3 left-3 sm:bottom-4 sm:left-4 z-40">
+      <div className="fixed bottom-3 left-3 sm:bottom-4 sm:left-4 z-50">
         <button
           type="button"
           onClick={() => ambientAudio.toggleMute()}
