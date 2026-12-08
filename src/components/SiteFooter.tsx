@@ -1,8 +1,9 @@
 "use client";
 
-import { MessageCircle, QrCode } from "lucide-react";
+import { MessageCircle } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import BrandLogo from "@/components/BrandLogo";
 import { YAPE_CONFIG } from "@/lib/yapeConfig";
 
 // Edita estos datos si deseas personalizar tu nombre o cambiar WhatsApp por un correo (mailto:):
@@ -33,13 +34,11 @@ export default function SiteFooter() {
           {/* Brand */}
           <Link
             href="/"
-            className="inline-flex items-center gap-2.5 text-sm font-bold text-zinc-100 hover:text-amber-300 transition-colors w-fit"
+            className="inline-flex items-center gap-2.5 text-sm font-extrabold text-zinc-100 hover:text-amber-300 transition-colors w-fit"
           >
-            <span className="w-7 h-7 rounded-lg bg-gradient-to-br from-amber-400 via-orange-500 to-rose-500 flex items-center justify-center text-zinc-950 shadow">
-              <QrCode className="w-4 h-4 stroke-[2.5]" />
-            </span>
+            <BrandLogo className="w-7 h-7 shrink-0" />
             <span>
-              Detalles<span className="text-amber-400">QR</span>
+              Gre<span className="text-amber-400">lly</span>
             </span>
           </Link>
 
@@ -74,7 +73,7 @@ export default function SiteFooter() {
         {/* Bottom Copyright Row */}
         <div className="pt-4 border-t border-zinc-900 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-zinc-500">
           <p>
-            © {currentYear} DetallesQR. Creado por{" "}
+            © {currentYear} Grelly. Creado por{" "}
             <span className="text-zinc-300 font-medium">{CREATOR_NAME}</span>.
             Todos los derechos reservados.
           </p>

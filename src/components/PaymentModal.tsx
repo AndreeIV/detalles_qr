@@ -18,6 +18,7 @@ import {
   Search,
   ShieldCheck,
   Sparkles,
+  Tag,
   Trash2,
   Upload,
   Wand2,
@@ -28,7 +29,13 @@ import Image from "next/image";
 import Link from "next/link";
 import QRCode from "qrcode";
 import { type ChangeEvent, useEffect, useRef, useState } from "react";
-import { buildWhatsappNotifyUrl, YAPE_CONFIG } from "@/lib/yapeConfig";
+import { InstagramIcon } from "@/components/BrandLogo";
+import {
+  buildWhatsappNotifyUrl,
+  INSTAGRAM_PROMO,
+  normalizeInstagramHandle,
+  YAPE_CONFIG,
+} from "@/lib/yapeConfig";
 import {
   compressImageFileToDataUrl,
   fetchGiftCloudOrLocal,
@@ -48,6 +55,8 @@ interface PaymentModalProps {
   initialMode?: "pay" | "recover";
   canActivateNewQr?: boolean;
   onStartEditing?: () => void;
+  instagramPromoEnabled?: boolean;
+  defaultInstagramPromo?: boolean;
 }
 
 type LocalHostChoice = "wifi" | "tailscale";
@@ -62,10 +71,16 @@ export default function PaymentModal({
   initialMode = "pay",
   canActivateNewQr = true,
   onStartEditing,
+  instagramPromoEnabled = true,
+  defaultInstagramPromo = false,
 }: PaymentModalProps) {
   const [modalTab, setModalTab] = useState<"pay" | "recover">(initialMode);
   const [buyerPhone, setBuyerPhone] = useState("");
   const [phoneError, setPhoneError] = useState("");
+  const [useInstagramPromo, setUseInstagramPromo] = useState(false);
+  const [instagramHandleInput, setInstagramHandleInput] = useState("");
+  const [instagramError, setInstagramError] = useState("");
+  const [copiedIgHandle, setCopiedIgHandle] = useState(false);
   const [receiptDataUrl, setReceiptDataUrl] = useState<string | null>(null);
   const [receiptFileName, setReceiptFileName] = useState<string | null>(null);
   const [receiptError, setReceiptError] = useState("");
@@ -94,6 +109,11 @@ export default function PaymentModal({
   useEffect(() => {
     if (isOpen) {
       setModalTab(initialMode);
+      if (instagramPromoEnabled && defaultInstagramPromo) {
+        setUseInstagramPromo(true);
+      } else if (!instagramPromoEnabled) {
+        setUseInstagramPromo(false);
+      }
       const localCached = getLastCreatedGiftFromStorage();
       setLastLocalGift(localCached);
       setRecoverError("");
@@ -104,7 +124,7 @@ export default function PaymentModal({
         });
       }
     }
-  }, [isOpen, initialMode]);
+  }, [isOpen, initialMode, instagramPromoEnabled, defaultInstagramPromo]);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -226,8 +246,35 @@ export default function PaymentModal({
     return `${gift.theme}-${fromSlug}-para-${toSlug}-${uniqueCode}`;
   };
 
+  const isPromoActive = instagramPromoEnabled && useInstagramPromo;
+  const activeCheckoutPricePen = isPromoActive
+    ? INSTAGRAM_PROMO.promoPricePen
+    : THEMES[gift.theme].pricePen;
+
+  const handleCopyIgHandle = async () => {
+    try {
+      await navigator.clipboard.writeText(INSTAGRAM_PROMO.handle);
+      setCopiedIgHandle(true);
+      setTimeout(() => setCopiedIgHandle(false), 1800);
+    } catch {
+      // Ignore clipboard failure
+    }
+  };
+
   const handleConfirmPayment = async () => {
     let hasError = false;
+    const cleanIg = isPromoActive
+      ? normalizeInstagramHandle(instagramHandleInput)
+      : "";
+    if (isPromoActive && cleanIg.length < 2) {
+      setInstagramError(
+        `Ingresa tu @usuario de Instagram con el que mencionaste a ${INSTAGRAM_PROMO.handle}.`,
+      );
+      hasError = true;
+    } else {
+      setInstagramError("");
+    }
+
     if (!receiptDataUrl) {
       setReceiptError(
         "Sube la captura de pantalla de tu Yapeo para poder verificar el pago.",
@@ -257,7 +304,8 @@ export default function PaymentModal({
       buyerPhone: cleanBuyerDigits,
       isPaid: false,
       paymentStatus: "pending",
-      paymentAmount: THEMES[gift.theme].pricePen,
+      paymentAmount: activeCheckoutPricePen,
+      instagramHandle: cleanIg || undefined,
     };
     const { savedToCloud, finalGift } = await saveGiftCloudOrLocal(
       newGift,
@@ -580,15 +628,15 @@ export default function PaymentModal({
       ctx.font = "600 18px system-ui, -apple-system, sans-serif";
       ctx.fillText(
         displayGift.theme === "navidad"
-          ? `DETALLESQR  •  EDICIÓN NAVIDAD • ${displayGift.recipientRelation?.toUpperCase() || "FELICES FIESTAS"}`
-          : `DETALLESQR  •  HISTORIA DESDE ${displayGift.startDate || "HOY"}`,
+          ? `GRELLY  •  EDICIÓN NAVIDAD • ${displayGift.recipientRelation?.toUpperCase() || "FELICES FIESTAS"}`
+          : `GRELLY  •  HISTORIA DESDE ${displayGift.startDate || "HOY"}`,
         540,
         1252,
       );
 
       // Trigger PNG download
       const link = document.createElement("a");
-      link.download = `Tarjeta-QR-${confirmedSlug}.png`;
+      link.download = `Tarjeta-Grelly-${confirmedSlug}.png`;
       link.href = canvas.toDataURL("image/png");
       link.click();
     };
@@ -748,6 +796,141 @@ export default function PaymentModal({
                     </p>
                   </div>
 
+                  {/* Optional 50% OFF Instagram Story Promo Toggle Card */}
+                  {instagramPromoEnabled && (
+                    <div
+                      className={`rounded-2xl border p-3.5 space-y-3 transition-all ${
+                        isPromoActive
+                          ? "bg-gradient-to-br from-fuchsia-950/60 via-zinc-950 to-amber-950/40 border-fuchsia-400/55 shadow-lg shadow-fuchsia-950/30"
+                          : "bg-zinc-950/85 border-fuchsia-500/25 hover:border-fuchsia-400/45"
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setUseInstagramPromo((prev) => !prev);
+                          setInstagramError("");
+                        }}
+                        className="w-full flex items-center justify-between gap-2.5 text-left cursor-pointer"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span
+                            className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
+                              isPromoActive
+                                ? "bg-gradient-to-br from-fuchsia-500 via-rose-500 to-amber-400 text-zinc-950"
+                                : "bg-fuchsia-500/15 border border-fuchsia-400/35 text-fuchsia-300"
+                            }`}
+                          >
+                            <InstagramIcon className="w-4 h-4" />
+                          </span>
+                          <div className="min-w-0">
+                            <p className="text-xs font-bold text-white flex flex-wrap items-center gap-1.5">
+                              <span>
+                                Paga solo {INSTAGRAM_PROMO.promoPricePen}
+                              </span>
+                              <span className="px-1.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/20 border border-emerald-400/40 text-emerald-300">
+                                {INSTAGRAM_PROMO.discountBadge}
+                              </span>
+                            </p>
+                            <p className="text-[11px] text-zinc-400 leading-snug">
+                              Subiendo 1 historia mencionando a{" "}
+                              <strong className="text-fuchsia-200">
+                                {INSTAGRAM_PROMO.handle}
+                              </strong>
+                            </p>
+                          </div>
+                        </div>
+
+                        <span
+                          className={`w-11 h-6 rounded-full p-0.5 transition-colors shrink-0 flex items-center ${
+                            isPromoActive
+                              ? "bg-emerald-500 justify-end"
+                              : "bg-zinc-800 border border-zinc-700 justify-start"
+                          }`}
+                        >
+                          <span className="w-5 h-5 rounded-full bg-white shadow" />
+                        </span>
+                      </button>
+
+                      {isPromoActive && (
+                        <div className="pt-2.5 border-t border-fuchsia-500/25 space-y-2.5 animate-in fade-in duration-200">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={handleCopyIgHandle}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-fuchsia-400/35 text-[11px] font-semibold text-fuchsia-200 cursor-pointer"
+                            >
+                              {copiedIgHandle ? (
+                                <>
+                                  <Check className="w-3 h-3 text-emerald-400" />
+                                  <span>¡Copiado!</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="w-3 h-3" />
+                                  <span>Copiar {INSTAGRAM_PROMO.handle}</span>
+                                </>
+                              )}
+                            </button>
+
+                            <a
+                              href={INSTAGRAM_PROMO.profileUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-fuchsia-500/20 hover:bg-fuchsia-500/30 border border-fuchsia-400/35 text-[11px] font-semibold text-white"
+                            >
+                              <ExternalLink className="w-3 h-3" />
+                              <span>Abrir Instagram</span>
+                            </a>
+                          </div>
+
+                          <div className="space-y-1">
+                            <label
+                              htmlFor="instagramHandleInput"
+                              className="text-[11px] font-semibold text-fuchsia-200 flex items-center gap-1.5"
+                            >
+                              <Tag className="w-3 h-3 text-amber-300" />
+                              <span>
+                                Tu @usuario de Instagram (para validar tu
+                                historia)
+                              </span>
+                            </label>
+                            <input
+                              id="instagramHandleInput"
+                              type="text"
+                              maxLength={32}
+                              value={instagramHandleInput}
+                              onChange={(e) => {
+                                setInstagramHandleInput(e.target.value);
+                                if (instagramError) setInstagramError("");
+                              }}
+                              placeholder="Ej. @tu.usuario"
+                              className="w-full rounded-xl bg-zinc-900 border border-fuchsia-500/35 px-3 py-2 text-xs sm:text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-fuchsia-400/50"
+                            />
+                            {instagramError ? (
+                              <p className="text-[11px] text-rose-400 font-medium">
+                                ⚠️ {instagramError}
+                              </p>
+                            ) : (
+                              <p className="text-[10px] text-zinc-400 leading-relaxed">
+                                Sube captura o foto de Grelly a tu historia
+                                etiquetando a{" "}
+                                <strong className="text-amber-300">
+                                  {INSTAGRAM_PROMO.handle}
+                                </strong>{" "}
+                                y yapea{" "}
+                                <strong className="text-emerald-300">
+                                  {INSTAGRAM_PROMO.promoPricePen}
+                                </strong>
+                                .
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
                   {/* Yape Official Payment Box (Real QR Image + Number + Holder) */}
                   <div className="rounded-2xl p-3.5 sm:p-4 border bg-[#742384]/15 border-[#a855f7]/40 space-y-3">
                     <div className="flex items-center justify-between gap-2">
@@ -755,9 +938,20 @@ export default function PaymentModal({
                         <span className="w-2 h-2 rounded-full bg-[#00d2b4] shrink-0" />
                         <span>Paso 1: Yapea el monto exacto</span>
                       </span>
-                      <span className="text-xl sm:text-2xl font-black text-white whitespace-nowrap shrink-0">
-                        {themeMeta.pricePen}
-                      </span>
+                      <div className="flex items-baseline gap-2 whitespace-nowrap shrink-0">
+                        {isPromoActive && (
+                          <span className="text-xs font-semibold text-zinc-500 line-through">
+                            {themeMeta.pricePen}
+                          </span>
+                        )}
+                        <span
+                          className={`text-xl sm:text-2xl font-black ${
+                            isPromoActive ? "text-emerald-400" : "text-white"
+                          }`}
+                        >
+                          {activeCheckoutPricePen}
+                        </span>
+                      </div>
                     </div>
 
                     <div className="flex flex-col sm:flex-row items-center gap-3.5 bg-zinc-950/90 rounded-xl p-3 border border-purple-500/25">
@@ -1147,6 +1341,7 @@ export default function PaymentModal({
                     themeName: themeMeta.name,
                     pricePen: displayGift.paymentAmount || themeMeta.pricePen,
                     buyerPhone: displayGift.buyerPhone || buyerPhone,
+                    instagramHandle: displayGift.instagramHandle,
                   })}
                   target="_blank"
                   rel="noreferrer"
@@ -1217,6 +1412,14 @@ export default function PaymentModal({
                     {displayGift.buyerPhone || buyerPhone}
                   </span>
                 </div>
+                {displayGift.instagramHandle && (
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-zinc-500">Promo IG (-50%)</span>
+                    <span className="font-semibold text-fuchsia-300 truncate">
+                      {displayGift.instagramHandle}
+                    </span>
+                  </div>
+                )}
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-zinc-500">Estado</span>
                   <span className="font-bold text-amber-300">
@@ -1235,6 +1438,7 @@ export default function PaymentModal({
                     themeName: themeMeta.name,
                     pricePen: displayGift.paymentAmount || themeMeta.pricePen,
                     buyerPhone: displayGift.buyerPhone || buyerPhone,
+                    instagramHandle: displayGift.instagramHandle,
                   })}
                   target="_blank"
                   rel="noreferrer"

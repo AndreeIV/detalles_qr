@@ -5,9 +5,9 @@ import LegalDocumentShell, {
 import { YAPE_CONFIG } from "@/lib/yapeConfig";
 
 export const metadata: Metadata = {
-  title: "Política de Privacidad — DetallesQR",
+  title: "Política de Privacidad — Grelly",
   description:
-    "Política de Privacidad de DetallesQR conforme a la Ley N.° 29733 (Ley de Protección de Datos Personales del Perú).",
+    "Política de Privacidad de Grelly conforme a la Ley N.° 29733 (Ley de Protección de Datos Personales del Perú).",
 };
 
 const LAST_UPDATED = "6 de diciembre de 2026";
@@ -16,7 +16,7 @@ const SECTIONS: LegalSection[] = [
   {
     heading: "1. Compromiso y marco legal (Perú)",
     paragraphs: [
-      `En DetallesQR (operado por ${YAPE_CONFIG.holderName}) valoramos la privacidad de tus recuerdos y datos personales. El tratamiento de la información recopilada en esta web se realiza en concordancia con la Ley N.° 29733 (Ley de Protección de Datos Personales del Perú) y su Reglamento.`,
+      `En Grelly (operado por ${YAPE_CONFIG.holderName}) valoramos la privacidad de tus recuerdos y datos personales. El tratamiento de la información recopilada en esta web se realiza en concordancia con la Ley N.° 29733 (Ley de Protección de Datos Personales del Perú) y su Reglamento.`,
     ],
   },
   {
@@ -57,7 +57,7 @@ const SECTIONS: LegalSection[] = [
   {
     heading: "6. Almacenamiento local (localStorage) y servicios de terceros",
     paragraphs: [
-      "DetallesQR no utiliza cookies publicitarias invasivas. Utilizamos almacenamiento local del navegador (localStorage) únicamente para guardar una referencia rápida de tu último detalle creado en ese mismo dispositivo y facilitar la recuperación de tu QR.",
+      "Grelly no utiliza cookies publicitarias invasivas. Utilizamos almacenamiento local del navegador (localStorage) únicamente para guardar una referencia rápida de tu último detalle creado en ese mismo dispositivo y facilitar la recuperación de tu QR.",
       "Para operar técnicamente la plataforma nos apoyamos en proveedores tecnológicos reconocidos:",
     ],
     bullets: [
@@ -99,7 +99,7 @@ export default function PoliticaDePrivacidadPage() {
   return (
     <LegalDocumentShell
       title="Política de Privacidad"
-      subtitle="Cómo recopilamos, protegemos y utilizamos tus datos y fotografías en DetallesQR bajo la Ley N.° 29733 del Perú."
+      subtitle="Cómo recopilamos, protegemos y utilizamos tus datos y fotografías en Grelly bajo la Ley N.° 29733 del Perú."
       lastUpdated={LAST_UPDATED}
       sections={SECTIONS}
     />

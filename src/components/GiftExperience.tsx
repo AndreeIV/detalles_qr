@@ -264,7 +264,7 @@ export default function GiftExperience({
         </button>
 
         <p className="relative z-10 mt-6 text-[11px] text-zinc-500">
-          Creado con amor en DetallesQR
+          Creado con amor en Grelly
         </p>
       </div>
     );

@@ -27,6 +27,7 @@ create table if not exists public.gifts (
   payment_status text not null default 'pending',
   payment_receipt_url text,
   payment_amount text not null default 'S/ 14.90',
+  instagram_handle text not null default '',
   created_at timestamptz not null default now()
 );
 
@@ -40,8 +41,9 @@ alter table public.gifts add column if not exists payment_amount text not null d
 alter table public.gifts add column if not exists gallery_images jsonb not null default '[]'::jsonb;
 alter table public.gifts add column if not exists surprise_reasons jsonb not null default '[]'::jsonb;
 alter table public.gifts add column if not exists recipient_relation text not null default '';
+alter table public.gifts add column if not exists instagram_handle text not null default '';
 
--- Tabla de configuración global (ej. activar o desactivar temáticas de temporada como Navidad desde /admin)
+-- Tabla de configuración global (ej. activar o desactivar temáticas de temporada y promos desde /admin)
 create table if not exists public.app_settings (
   key text primary key,
   value_bool boolean not null default false,
@@ -51,7 +53,9 @@ create table if not exists public.app_settings (
 alter table public.app_settings enable row level security;
 
 insert into public.app_settings (key, value_bool)
-values ('navidad_enabled', true)
+values
+  ('navidad_enabled', true),
+  ('instagram_promo_enabled', true)
 on conflict (key) do nothing;
 
 -- 2. Activar Row Level Security (RLS) y CERRAR todo acceso público directo desde el navegador.

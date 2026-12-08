@@ -64,6 +64,7 @@ export async function GET(request: Request) {
       paymentStatus,
       paymentReceiptUrl: (row.payment_receipt_url as string | null) ?? null,
       paymentAmount: String(row.payment_amount || THEMES[theme].pricePen),
+      instagramHandle: String(row.instagram_handle || ""),
       createdAt: String(row.created_at || ""),
     };
   });

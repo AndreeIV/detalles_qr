@@ -30,11 +30,14 @@ import Image from "next/image";
 import Link from "next/link";
 import { type ChangeEvent, useEffect, useRef, useState } from "react";
 import AmbientBackground from "@/components/AmbientBackground";
+import BrandLogo, { InstagramIcon } from "@/components/BrandLogo";
 import CouplesMapView from "@/components/CouplesMapView";
+import InstagramPromoBanner from "@/components/InstagramPromoBanner";
 import MusicFragmentSelector from "@/components/MusicFragmentSelector";
 import PaymentModal from "@/components/PaymentModal";
 import PhoneMockup from "@/components/PhoneMockup";
 import { ambientAudio } from "@/lib/ambientAudio";
+import { INSTAGRAM_PROMO } from "@/lib/yapeConfig";
 import {
   CHRISTMAS_PRESET_SONGS,
   calculateChristmasCountdown,
@@ -145,6 +148,8 @@ export default function BuilderDashboardPage() {
 
   const [theme, setTheme] = useState<ThemeId>("hotwheels");
   const [navidadEnabled, setNavidadEnabled] = useState(false);
+  const [instagramPromoEnabled, setInstagramPromoEnabled] = useState(true);
+  const [wantsIgPromo, setWantsIgPromo] = useState(false);
   const [recipientRelation, setRecipientRelation] = useState("Familia");
   const [senderName, setSenderName] = useState("Mateo");
   const [recipientName, setRecipientName] = useState("Valentina");
@@ -193,10 +198,13 @@ export default function BuilderDashboardPage() {
         setLocationName((prev) => (prev === "Lima, Perú" ? detected : prev));
       }
     });
-    // Check seasonal settings (e.g., Navidad toggle controlled from /admin)
+    // Check seasonal & promo settings controlled from /admin
     fetch("/api/settings", { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
+        if (data && typeof data.instagramPromoEnabled === "boolean") {
+          setInstagramPromoEnabled(data.instagramPromoEnabled);
+        }
         if (data && typeof data.navidadEnabled === "boolean") {
           setNavidadEnabled(data.navidadEnabled);
           if (data.navidadEnabled && !hasUserPickedThemeRef.current) {
@@ -441,16 +449,14 @@ export default function BuilderDashboardPage() {
               onClick={() => setViewMode("home")}
               className="flex items-center gap-2 sm:gap-3 text-left cursor-pointer group"
             >
-              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-amber-400 via-orange-500 to-rose-500 flex items-center justify-center text-zinc-950 shadow-lg shadow-orange-500/20 group-hover:scale-105 transition-transform shrink-0">
-                <QrCode className="w-4 h-4 sm:w-5 sm:h-5 stroke-[2.5]" />
-              </div>
+              <BrandLogo className="w-8 h-8 sm:w-9 sm:h-9 shrink-0 drop-shadow-[0_6px_16px_rgba(249,115,22,0.3)] group-hover:scale-105 transition-transform" />
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="font-bold text-sm sm:text-base tracking-tight text-white whitespace-nowrap">
-                    Detalles<span className="text-amber-400">QR</span>
+                  <span className="font-extrabold text-base sm:text-lg tracking-tight text-white whitespace-nowrap">
+                    Gre<span className="text-amber-400">lly</span>
                   </span>
                   <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-zinc-800 text-zinc-300 border border-zinc-700">
-                    SaaS Studio
+                    Studio
                   </span>
                 </div>
                 <p className="text-[11px] text-zinc-400 hidden sm:block">
@@ -570,6 +576,28 @@ export default function BuilderDashboardPage() {
                     </span>
                   </div>
 
+                  {instagramPromoEnabled && (
+                    <div className="flex justify-center lg:justify-start">
+                      <a
+                        href="#promo-instagram"
+                        className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-fuchsia-500/20 via-rose-500/20 to-amber-500/20 hover:from-fuchsia-500/30 hover:to-amber-500/30 border border-fuchsia-400/40 text-xs font-bold text-fuchsia-100 transition-all shadow-lg shadow-fuchsia-950/30"
+                      >
+                        <InstagramIcon className="w-3.5 h-3.5 text-pink-300 shrink-0" />
+                        <span>
+                          50% OFF: Sube 1 historia mencionando a{" "}
+                          <span className="text-amber-300">
+                            {INSTAGRAM_PROMO.handle}
+                          </span>{" "}
+                          y paga solo{" "}
+                          <span className="text-emerald-300">
+                            {INSTAGRAM_PROMO.promoPricePen}
+                          </span>
+                        </span>
+                        <ArrowRight className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                      </a>
+                    </div>
+                  )}
+
                   <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight text-white leading-[1.1]">
                     Sorprende con un{" "}
                     <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-orange-400 to-rose-500">
@@ -620,10 +648,21 @@ export default function BuilderDashboardPage() {
                     </div>
                     <div>
                       <p className="text-lg font-black text-amber-400">
-                        {activeThemeMeta.pricePen}
+                        {instagramPromoEnabled ? (
+                          <span className="inline-flex items-baseline gap-1.5">
+                            <span>{INSTAGRAM_PROMO.promoPricePen}</span>
+                            <span className="text-[11px] font-semibold text-zinc-500 line-through">
+                              {activeThemeMeta.pricePen}
+                            </span>
+                          </span>
+                        ) : (
+                          activeThemeMeta.pricePen
+                        )}
                       </p>
                       <p className="text-xs text-zinc-500">
-                        Pago único con Yape
+                        {instagramPromoEnabled
+                          ? "Con Historia IG (o S/ 14.90)"
+                          : "Pago único con Yape"}
                       </p>
                     </div>
                     <div>
@@ -690,6 +729,16 @@ export default function BuilderDashboardPage() {
             </div>
           </section>
 
+          {/* SECTION 1.5: 50% OFF INSTAGRAM STORY VIRAL PROMO */}
+          {instagramPromoEnabled && (
+            <InstagramPromoBanner
+              onStartWithPromo={() => {
+                setWantsIgPromo(true);
+                handleStartBuilding();
+              }}
+            />
+          )}
+
           {/* SECTION 2: WHAT YOU WILL FIND / 3 VIRAL THEMES */}
           <section className="py-16 sm:py-20 border-b border-zinc-900 bg-zinc-950">
             <div className="max-w-7xl mx-auto px-6 sm:px-6 lg:px-8 space-y-10">
@@ -698,7 +747,7 @@ export default function BuilderDashboardPage() {
                   Catálogo de Experiencias
                 </span>
                 <h2 className="text-3xl sm:text-4xl font-bold text-white">
-                  ¿Qué encontrarás en DetallesQR?
+                  ¿Qué encontrarás en Grelly?
                 </h2>
                 <p className="text-sm sm:text-base text-zinc-400">
                   {navidadEnabled
@@ -1695,6 +1744,42 @@ export default function BuilderDashboardPage() {
                             </div>
                           </div>
 
+                          {instagramPromoEnabled && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setWantsIgPromo(true);
+                                openPaymentModal("pay");
+                              }}
+                              className="w-full rounded-2xl bg-gradient-to-r from-fuchsia-950/60 via-zinc-900 to-amber-950/45 border border-fuchsia-400/40 hover:border-fuchsia-300/70 p-3.5 text-left flex items-center justify-between gap-3 transition-all cursor-pointer"
+                            >
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-fuchsia-500 via-rose-500 to-amber-400 text-zinc-950 flex items-center justify-center shrink-0 shadow">
+                                  <InstagramIcon className="w-4 h-4" />
+                                </span>
+                                <div className="min-w-0">
+                                  <p className="text-xs font-bold text-white">
+                                    ¿Quieres pagar solo{" "}
+                                    <span className="text-emerald-300">
+                                      {INSTAGRAM_PROMO.promoPricePen}
+                                    </span>{" "}
+                                    (-50%)?
+                                  </p>
+                                  <p className="text-[11px] text-zinc-300 leading-snug">
+                                    Sube una historia mencionando a{" "}
+                                    <strong className="text-amber-300">
+                                      {INSTAGRAM_PROMO.handle}
+                                    </strong>{" "}
+                                    y activa el descuento ahora mismo.
+                                  </p>
+                                </div>
+                              </div>
+                              <span className="px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[11px] font-bold shrink-0">
+                                Usar 50%
+                              </span>
+                            </button>
+                          )}
+
                           <button
                             type="button"
                             onClick={() => openPaymentModal("pay")}
@@ -1780,6 +1865,8 @@ export default function BuilderDashboardPage() {
         initialMode={paymentModalMode}
         canActivateNewQr={viewMode === "builder"}
         onStartEditing={() => handleStartBuilding()}
+        instagramPromoEnabled={instagramPromoEnabled}
+        defaultInstagramPromo={wantsIgPromo}
       />
     </div>
   );

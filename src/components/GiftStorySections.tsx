@@ -840,7 +840,7 @@ export default function GiftStorySections({
             </p>
             <p className="text-[11px] font-mono text-zinc-500">
               {isNavidad
-                ? `Edición Navidad ${xmasInfo.targetYear} • DetallesQR`
+                ? `Edición Navidad ${xmasInfo.targetYear} • Grelly`
                 : `Historia desde ${timeInfo.formattedStartDate}`}
             </p>
           </div>

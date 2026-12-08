@@ -1,17 +1,11 @@
 "use client";
 
-import {
-  ArrowLeft,
-  Clock,
-  QrCode,
-  RefreshCw,
-  Sparkles,
-  XCircle,
-} from "lucide-react";
+import { ArrowLeft, Clock, RefreshCw, Sparkles, XCircle } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import AmbientBackground from "@/components/AmbientBackground";
+import BrandLogo from "@/components/BrandLogo";
 import GiftExperience from "@/components/GiftExperience";
 import {
   CHRISTMAS_PRESET_SONGS,
@@ -177,8 +171,8 @@ function RecipientExperienceContent() {
       <main className="relative z-10 flex-1 flex flex-col">
         {isLoadingGift ? (
           <div className="flex-1 flex flex-col items-center justify-center p-6 text-center">
-            <div className="w-16 h-16 rounded-3xl bg-zinc-900 border border-zinc-800 flex items-center justify-center animate-pulse mb-4">
-              <QrCode className="w-7 h-7 text-amber-400" />
+            <div className="mb-4 animate-pulse">
+              <BrandLogo className="w-16 h-16 drop-shadow-[0_10px_24px_rgba(249,115,22,0.3)]" />
             </div>
             <p className="text-sm font-medium text-zinc-400 animate-pulse">
               Cargando tu detalle especial...
@@ -272,7 +266,7 @@ function RecipientExperienceContent() {
                   href="/"
                   className="block w-full py-2.5 px-4 rounded-xl font-semibold text-xs bg-zinc-800 hover:bg-zinc-700 text-zinc-200 transition-colors"
                 >
-                  Ir a DetallesQR
+                  Ir a Grelly
                 </Link>
               </div>
             </div>
@@ -288,9 +282,9 @@ function RecipientExperienceContent() {
           href="/"
           className="inline-flex items-center gap-1.5 text-xs text-zinc-500 hover:text-amber-300 transition-colors"
         >
-          <QrCode className="w-3.5 h-3.5" />
+          <BrandLogo variant="mark" className="w-4 h-4 text-amber-400" />
           <span>
-            Hecho con DetallesQR • Crea un micro-detalle para alguien especial
+            Hecho con Grelly • Crea un micro-detalle para alguien especial
           </span>
           <Sparkles className="w-3 h-3" />
         </Link>
@@ -302,8 +296,8 @@ function RecipientExperienceContent() {
 function LoadingSplashFallback() {
   return (
     <div className="min-h-dvh bg-zinc-950 flex flex-col items-center justify-center p-6 text-center">
-      <div className="w-16 h-16 rounded-3xl bg-zinc-900 border border-zinc-800 flex items-center justify-center animate-pulse mb-4">
-        <QrCode className="w-7 h-7 text-amber-400" />
+      <div className="mb-4 animate-pulse">
+        <BrandLogo className="w-16 h-16 drop-shadow-[0_10px_24px_rgba(249,115,22,0.3)]" />
       </div>
       <p className="text-sm font-medium text-zinc-400 animate-pulse">
         Preparando tu detalle especial...

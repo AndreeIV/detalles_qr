@@ -20,9 +20,9 @@ const playfair = Playfair_Display({
 });
 
 export const metadata: Metadata = {
-  title: "DetallesQR — Micro-detalles Digitales Personalizados",
+  title: "Grelly — Micro-detalles Digitales Personalizados",
   description:
-    "Crea tarjetas digitales interactivas con código QR para Hot Wheels, Flores Amarillas, Aniversarios y fechas especiales.",
+    "Crea tarjetas digitales interactivas con código QR para Navidad, Hot Wheels, Flores Amarillas, Aniversarios y fechas especiales en Grelly.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

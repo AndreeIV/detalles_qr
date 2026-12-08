@@ -1,11 +1,6 @@
-import {
-  ArrowLeft,
-  Calendar,
-  FileText,
-  MessageCircle,
-  QrCode,
-} from "lucide-react";
+import { ArrowLeft, Calendar, FileText, MessageCircle } from "lucide-react";
 import Link from "next/link";
+import BrandLogo from "@/components/BrandLogo";
 import { YAPE_CONFIG } from "@/lib/yapeConfig";
 
 export interface LegalSection {
@@ -28,7 +23,7 @@ export default function LegalDocumentShell({
   sections,
 }: LegalDocumentShellProps) {
   const supportHref = `https://wa.me/${YAPE_CONFIG.whatsappNumber}?text=${encodeURIComponent(
-    `Hola, tengo una consulta sobre "${title}" en DetallesQR.`,
+    `Hola, tengo una consulta sobre "${title}" en Grelly.`,
   )}`;
 
   return (
@@ -46,13 +41,11 @@ export default function LegalDocumentShell({
 
           <Link
             href="/"
-            className="inline-flex items-center gap-2 text-sm font-bold text-white"
+            className="inline-flex items-center gap-2 text-sm font-extrabold text-white"
           >
-            <span className="w-7 h-7 rounded-lg bg-gradient-to-br from-amber-400 via-orange-500 to-rose-500 flex items-center justify-center text-zinc-950">
-              <QrCode className="w-4 h-4 stroke-[2.5]" />
-            </span>
+            <BrandLogo className="w-7 h-7 shrink-0" />
             <span>
-              Detalles<span className="text-amber-400">QR</span>
+              Gre<span className="text-amber-400">lly</span>
             </span>
           </Link>
         </div>
@@ -136,7 +129,7 @@ export default function LegalDocumentShell({
             className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-amber-300 hover:text-amber-200 transition-colors"
           >
             <ArrowLeft className="w-4 h-4 shrink-0" />
-            <span>Volver al inicio de DetallesQR</span>
+            <span>Volver al inicio de Grelly</span>
           </Link>
         </div>
       </main>

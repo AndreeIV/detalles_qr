@@ -5,9 +5,9 @@ import LegalDocumentShell, {
 import { YAPE_CONFIG } from "@/lib/yapeConfig";
 
 export const metadata: Metadata = {
-  title: "Activación y Reembolsos — DetallesQR",
+  title: "Activación y Reembolsos — Grelly",
   description:
-    "Conoce cómo funciona la verificación de pagos por Yape, los tiempos de activación de tu código QR, correcciones y la política de reembolsos de DetallesQR.",
+    "Conoce cómo funciona la verificación de pagos por Yape, los tiempos de activación de tu código QR, correcciones y la política de reembolsos de Grelly.",
 };
 
 const LAST_UPDATED = "6 de diciembre de 2026";
@@ -16,7 +16,7 @@ const SECTIONS: LegalSection[] = [
   {
     heading: "1. Pago único mediante Yape",
     paragraphs: [
-      `Actualmente los pedidos en DetallesQR se pagan mediante transferencia directa única por Yape en Soles peruanos (S/) al número oficial ${YAPE_CONFIG.phoneDisplay} (titular: ${YAPE_CONFIG.holderName}) o escaneando el código QR oficial de Yape mostrado dentro de la ventana de pago.`,
+      `Actualmente los pedidos en Grelly se pagan mediante transferencia directa única por Yape en Soles peruanos (S/) al número oficial ${YAPE_CONFIG.phoneDisplay} (titular: ${YAPE_CONFIG.holderName}) o escaneando el código QR oficial de Yape mostrado dentro de la ventana de pago.`,
       "No cobramos comisiones ocultas ni renovaciones automáticas. Antes de transferir, te recomendamos revisar la vista previa completa en el editor (incluyendo nombres, fecha, foto, carta, motivos sorpresa y canción).",
     ],
   },
@@ -71,7 +71,7 @@ const SECTIONS: LegalSection[] = [
     bullets: [
       "Pago duplicado por error comprobable para el mismo detalle.",
       "Transferencia realizada por un pedido que no llegó a activarse por desistimiento previo a la verificación o por un error técnico al subir el detalle.",
-      "Falla técnica comprobable imputable a DetallesQR que impida activar o visualizar el detalle dentro del plazo máximo de 24 horas desde la verificación del pago y que no pueda solucionarse.",
+      "Falla técnica comprobable imputable a Grelly que impida activar o visualizar el detalle dentro del plazo máximo de 24 horas desde la verificación del pago y que no pueda solucionarse.",
     ],
   },
   {

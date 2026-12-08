@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { dataUrlToBuffer, getServerSupabase } from "@/lib/supabaseServer";
+import { INSTAGRAM_PROMO, normalizeInstagramHandle } from "@/lib/yapeConfig";
 import {
   type GiftData,
   normalizePhoneDigits,
@@ -61,7 +62,25 @@ export async function POST(request: Request) {
   }
 
   // Always derive amount and initial payment state strictly on the server
-  const serverAmount = THEMES[theme].pricePen;
+  const cleanInstagramHandle = normalizeInstagramHandle(gift.instagramHandle);
+  let igPromoAllowed = false;
+  if (cleanInstagramHandle.length >= 2) {
+    try {
+      const { data: promoSetting, error: promoErr } = await supabase
+        .from("app_settings")
+        .select("value_bool")
+        .eq("key", "instagram_promo_enabled")
+        .maybeSingle();
+      igPromoAllowed =
+        promoErr || !promoSetting ? true : Boolean(promoSetting.value_bool);
+    } catch {
+      igPromoAllowed = true;
+    }
+  }
+  const appliedInstagramHandle = igPromoAllowed ? cleanInstagramHandle : "";
+  const serverAmount = appliedInstagramHandle
+    ? INSTAGRAM_PROMO.promoPricePen
+    : THEMES[theme].pricePen;
   let finalImageUrl: string | null =
     typeof gift.imageUrl === "string" ? gift.imageUrl : null;
   let finalReceiptUrl: string | null = null;
@@ -198,29 +217,43 @@ export async function POST(request: Request) {
     gallery_images: finalGalleryUrls,
     surprise_reasons: finalSurpriseReasons,
     recipient_relation: finalRelation,
+    instagram_handle: appliedInstagramHandle,
   });
 
   if (error) {
-    // Graceful fallback 1: without recipient_relation
-    const { error: noRelErr } = await supabase.from("gifts").insert({
+    // Graceful fallback 1: without instagram_handle
+    const { error: noIgErr } = await supabase.from("gifts").insert({
       ...row,
       gallery_images: finalGalleryUrls,
       surprise_reasons: finalSurpriseReasons,
+      recipient_relation: finalRelation,
     });
-    if (noRelErr) {
-      // Graceful fallback 2: try with gallery_images only
-      const { error: galleryOnlyErr } = await supabase.from("gifts").insert({
+    if (noIgErr) {
+      // Graceful fallback 2: without recipient_relation
+      const { error: noRelErr } = await supabase.from("gifts").insert({
         ...row,
         gallery_images: finalGalleryUrls,
+        surprise_reasons: finalSurpriseReasons,
       });
-      if (galleryOnlyErr) {
-        // Graceful fallback 3: base columns only
-        const { error: fallbackErr } = await supabase.from("gifts").insert(row);
-        if (fallbackErr) {
-          return NextResponse.json(
-            { error: `No se pudo registrar el pedido: ${fallbackErr.message}` },
-            { status: 500 },
-          );
+      if (noRelErr) {
+        // Graceful fallback 3: try with gallery_images only
+        const { error: galleryOnlyErr } = await supabase.from("gifts").insert({
+          ...row,
+          gallery_images: finalGalleryUrls,
+        });
+        if (galleryOnlyErr) {
+          // Graceful fallback 4: base columns only
+          const { error: fallbackErr } = await supabase
+            .from("gifts")
+            .insert(row);
+          if (fallbackErr) {
+            return NextResponse.json(
+              {
+                error: `No se pudo registrar el pedido: ${fallbackErr.message}`,
+              },
+              { status: 500 },
+            );
+          }
         }
       }
     }
@@ -247,6 +280,7 @@ export async function POST(request: Request) {
     paymentStatus: "pending",
     paymentReceiptUrl: finalReceiptUrl,
     paymentAmount: serverAmount,
+    instagramHandle: appliedInstagramHandle || undefined,
   };
 
   return NextResponse.json(

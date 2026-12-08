@@ -12,7 +12,6 @@ import {
   LogOut,
   MessageCircle,
   Phone,
-  QrCode,
   RefreshCw,
   Search,
   ShieldCheck,
@@ -23,6 +22,8 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
+import BrandLogo, { InstagramIcon } from "@/components/BrandLogo";
+import { INSTAGRAM_PROMO } from "@/lib/yapeConfig";
 import { type PaymentStatus, THEMES, type ThemeId } from "@/types/gift";
 
 interface AdminOrderItem {
@@ -37,6 +38,7 @@ interface AdminOrderItem {
   paymentStatus: PaymentStatus;
   paymentReceiptUrl: string | null;
   paymentAmount: string;
+  instagramHandle: string;
   createdAt: string;
 }
 
@@ -81,9 +83,12 @@ export default function AdminDashboardPage() {
   } | null>(null);
 
   const [navidadEnabled, setNavidadEnabled] = useState<boolean>(true);
+  const [instagramPromoEnabled, setInstagramPromoEnabled] =
+    useState<boolean>(true);
   const [settingsTableReady, setSettingsTableReady] = useState<boolean>(true);
   const [settingsHint, setSettingsHint] = useState<string>("");
   const [isTogglingNavidad, setIsTogglingNavidad] = useState<boolean>(false);
+  const [isTogglingIgPromo, setIsTogglingIgPromo] = useState<boolean>(false);
   const [settingsFeedback, setSettingsFeedback] = useState<string>("");
 
   const fetchSeasonalSettings = useCallback(async (pwd: string) => {
@@ -95,11 +100,15 @@ export default function AdminDashboardPage() {
       if (!res.ok) return;
       const data = (await res.json()) as {
         navidadEnabled?: boolean;
+        instagramPromoEnabled?: boolean;
         tableReady?: boolean;
         hint?: string;
       };
       if (typeof data.navidadEnabled === "boolean") {
         setNavidadEnabled(data.navidadEnabled);
+      }
+      if (typeof data.instagramPromoEnabled === "boolean") {
+        setInstagramPromoEnabled(data.instagramPromoEnabled);
       }
       if (typeof data.tableReady === "boolean") {
         setSettingsTableReady(data.tableReady);
@@ -218,6 +227,46 @@ export default function AdminDashboardPage() {
     }
   };
 
+  const handleToggleInstagramPromo = async () => {
+    if (!activePassword || isTogglingIgPromo) return;
+    setIsTogglingIgPromo(true);
+    setSettingsFeedback("");
+    const nextValue = !instagramPromoEnabled;
+    try {
+      const res = await fetch("/api/admin/settings", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          "x-admin-password": activePassword,
+        },
+        body: JSON.stringify({ instagramPromoEnabled: nextValue }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        instagramPromoEnabled?: boolean;
+        error?: string;
+      };
+      if (!res.ok) {
+        setSettingsFeedback(
+          data.error || "No se pudo guardar el cambio en Supabase.",
+        );
+        return;
+      }
+      setInstagramPromoEnabled(Boolean(data.instagramPromoEnabled));
+      setSettingsTableReady(true);
+      setSettingsHint("");
+      setSettingsFeedback(
+        nextValue
+          ? `📸 Promo 50% OFF Instagram (${INSTAGRAM_PROMO.handle} → ${INSTAGRAM_PROMO.promoPricePen}) activada en toda la web.`
+          : "Promo 50% OFF Instagram desactivada (solo precio regular S/ 14.90).",
+      );
+    } catch {
+      setSettingsFeedback("Error de conexión al guardar la configuración.");
+    } finally {
+      setIsTogglingIgPromo(false);
+    }
+  };
+
   const handleUpdateStatus = async (slug: string, status: PaymentStatus) => {
     if (!activePassword) return;
     setUpdatingSlug(slug);
@@ -300,7 +349,8 @@ export default function AdminDashboardPage() {
       order.slug.toLowerCase().includes(q) ||
       order.senderName.toLowerCase().includes(q) ||
       order.recipientName.toLowerCase().includes(q) ||
-      order.buyerPhone.toLowerCase().includes(q)
+      order.buyerPhone.toLowerCase().includes(q) ||
+      order.instagramHandle.toLowerCase().includes(q)
     );
   });
 
@@ -385,13 +435,13 @@ export default function AdminDashboardPage() {
           <div className="flex items-center gap-3">
             <Link
               href="/"
-              className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#742384] via-purple-600 to-fuchsia-600 flex items-center justify-center text-white shadow-lg"
+              className="shrink-0 hover:scale-105 transition-transform"
             >
-              <QrCode className="w-5 h-5" />
+              <BrandLogo className="w-9 h-9 drop-shadow-lg" />
             </Link>
             <div>
               <h1 className="font-bold text-sm sm:text-base text-white flex items-center gap-2">
-                <span>Admin DetallesQR</span>
+                <span>Admin Grelly</span>
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#742384]/30 border border-purple-500/40 text-purple-200">
                   Pagos Yape
                 </span>
@@ -464,20 +514,21 @@ export default function AdminDashboardPage() {
           </div>
         </div>
 
-        {/* Seasonal Theme Switch: Navidad (ON / OFF) */}
-        <div
-          className={`rounded-2xl border p-4 sm:p-5 transition-all ${
-            navidadEnabled
-              ? "bg-gradient-to-r from-red-950/55 via-emerald-950/40 to-zinc-900/90 border-amber-400/40"
-              : "bg-zinc-900/80 border-zinc-800"
-          }`}
-        >
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        {/* Store Switches: Navidad + Instagram 50% OFF Promo */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          {/* Seasonal Theme Switch: Navidad (ON / OFF) */}
+          <div
+            className={`rounded-2xl border p-4 sm:p-5 flex flex-col justify-between gap-4 transition-all ${
+              navidadEnabled
+                ? "bg-gradient-to-r from-red-950/55 via-emerald-950/40 to-zinc-900/90 border-amber-400/40"
+                : "bg-zinc-900/80 border-zinc-800"
+            }`}
+          >
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-1.5 text-sm font-bold text-white">
                   <Snowflake className="w-4 h-4 text-amber-300 shrink-0" />
-                  <span>🎄 Temática de Temporada: Navidad</span>
+                  <span>🎄 Temática: Navidad</span>
                 </span>
                 <span
                   className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border ${
@@ -486,22 +537,20 @@ export default function AdminDashboardPage() {
                       : "bg-zinc-800 border-zinc-700 text-zinc-400"
                   }`}
                 >
-                  {navidadEnabled ? "ACTIVA EN LA WEB" : "OCULTA"}
+                  {navidadEnabled ? "ACTIVA" : "OCULTA"}
                 </span>
               </div>
-              <p className="text-xs text-zinc-300/85 leading-relaxed max-w-2xl">
-                Controla cuándo aparece la temática <strong>Navidad</strong>{" "}
-                (para Familia, Amigos, Mamá/Papá o Pareja, con 4 canciones
-                navideñas) en el catálogo y el editor. Al desactivarla, los QR
-                navideños que ya vendiste siguen abriendo normalmente.
+              <p className="text-xs text-zinc-300/85 leading-relaxed">
+                Aparece primero y por defecto cuando está activa. Al apagarla,
+                los QR navideños ya vendidos siguen abriendo siempre.
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <div className="flex flex-wrap items-center gap-2">
               <Link
                 href="/d/demo-navidad"
                 target="_blank"
-                className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-zinc-950/80 hover:bg-zinc-800 border border-zinc-700 text-xs font-semibold text-zinc-200 transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-zinc-950/80 hover:bg-zinc-800 border border-zinc-700 text-xs font-semibold text-zinc-200 transition-colors"
               >
                 <ExternalLink className="w-3.5 h-3.5 text-amber-300" />
                 <span>Ver Demo 🎄</span>
@@ -511,7 +560,7 @@ export default function AdminDashboardPage() {
                 type="button"
                 disabled={isTogglingNavidad}
                 onClick={handleToggleNavidad}
-                className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer disabled:opacity-60 ${
+                className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer disabled:opacity-60 ${
                   navidadEnabled
                     ? "bg-zinc-950 hover:bg-rose-950/70 border border-rose-500/45 text-rose-200"
                     : "bg-gradient-to-r from-emerald-500 to-amber-400 hover:brightness-105 text-zinc-950 shadow-lg shadow-emerald-500/20"
@@ -531,21 +580,91 @@ export default function AdminDashboardPage() {
             </div>
           </div>
 
-          {(!settingsTableReady || settingsHint || settingsFeedback) && (
-            <div className="mt-3 pt-3 border-t border-zinc-800/80 space-y-1">
-              {settingsFeedback && (
-                <p className="text-xs font-medium text-amber-200">
-                  {settingsFeedback}
-                </p>
-              )}
-              {!settingsTableReady && settingsHint && (
-                <p className="text-[11px] text-amber-300/90">
-                  ⚠️ {settingsHint}
-                </p>
-              )}
+          {/* Instagram 50% OFF Story Promo Switch (ON / OFF) */}
+          <div
+            className={`rounded-2xl border p-4 sm:p-5 flex flex-col justify-between gap-4 transition-all ${
+              instagramPromoEnabled
+                ? "bg-gradient-to-r from-fuchsia-950/55 via-zinc-900/90 to-amber-950/35 border-fuchsia-400/45"
+                : "bg-zinc-900/80 border-zinc-800"
+            }`}
+          >
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 text-sm font-bold text-white">
+                  <InstagramIcon className="w-4 h-4 text-pink-300 shrink-0" />
+                  <span>
+                    📸 Promo 50% OFF ({INSTAGRAM_PROMO.promoPricePen})
+                  </span>
+                </span>
+                <span
+                  className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border ${
+                    instagramPromoEnabled
+                      ? "bg-emerald-500/15 border-emerald-400/40 text-emerald-300"
+                      : "bg-zinc-800 border-zinc-700 text-zinc-400"
+                  }`}
+                >
+                  {instagramPromoEnabled ? "ACTIVA" : "APAGADA"}
+                </span>
+              </div>
+              <p className="text-xs text-zinc-300/85 leading-relaxed">
+                Permite pagar <strong>{INSTAGRAM_PROMO.promoPricePen}</strong>{" "}
+                subiendo 1 historia mencionando a{" "}
+                <strong className="text-amber-300">
+                  {INSTAGRAM_PROMO.handle}
+                </strong>
+                . En cada pedido verás su @usuario para validarlo antes de
+                aprobar.
+              </p>
             </div>
-          )}
+
+            <div className="flex flex-wrap items-center gap-2">
+              <a
+                href={INSTAGRAM_PROMO.profileUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-zinc-950/80 hover:bg-zinc-800 border border-zinc-700 text-xs font-semibold text-zinc-200 transition-colors"
+              >
+                <InstagramIcon className="w-3.5 h-3.5 text-pink-300" />
+                <span>{INSTAGRAM_PROMO.handle}</span>
+              </a>
+
+              <button
+                type="button"
+                disabled={isTogglingIgPromo}
+                onClick={handleToggleInstagramPromo}
+                className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer disabled:opacity-60 ${
+                  instagramPromoEnabled
+                    ? "bg-zinc-950 hover:bg-rose-950/70 border border-rose-500/45 text-rose-200"
+                    : "bg-gradient-to-r from-fuchsia-500 via-rose-500 to-amber-400 hover:brightness-105 text-zinc-950 shadow-lg shadow-fuchsia-500/20"
+                }`}
+              >
+                {isTogglingIgPromo ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <span>Guardando...</span>
+                  </>
+                ) : instagramPromoEnabled ? (
+                  <span>Desactivar 50% OFF</span>
+                ) : (
+                  <span>📸 Activar 50% OFF</span>
+                )}
+              </button>
+            </div>
+          </div>
         </div>
+
+        {(!settingsTableReady || settingsHint || settingsFeedback) && (
+          <div className="rounded-xl bg-zinc-900/90 border border-amber-500/30 px-4 py-2.5 space-y-1">
+            {settingsFeedback && (
+              <p className="text-xs font-medium text-amber-200">
+                {settingsFeedback}
+              </p>
+            )}
+            {!settingsTableReady && settingsHint && (
+              <p className="text-[11px] text-amber-300/90">⚠️ {settingsHint}</p>
+            )}
+          </div>
+        )}
 
         {/* Filter Bar + Search */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -634,6 +753,27 @@ export default function AdminDashboardPage() {
                         <span className="text-[11px] font-semibold text-zinc-300">
                           {themeMeta.emoji} {themeMeta.name}
                         </span>
+                        {(order.instagramHandle ||
+                          order.paymentAmount ===
+                            INSTAGRAM_PROMO.promoPricePen) && (
+                          <a
+                            href={
+                              order.instagramHandle
+                                ? `https://instagram.com/${order.instagramHandle.replace(/^@/, "")}`
+                                : INSTAGRAM_PROMO.profileUrl
+                            }
+                            target="_blank"
+                            rel="noreferrer"
+                            title="Abrir perfil de Instagram para verificar la historia"
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-fuchsia-500/20 hover:bg-fuchsia-500/30 border border-fuchsia-400/45 text-fuchsia-200 transition-colors"
+                          >
+                            <InstagramIcon className="w-3 h-3 text-pink-300" />
+                            <span>
+                              -50% IG{" "}
+                              {order.instagramHandle || "(sin @usuario)"}
+                            </span>
+                          </a>
+                        )}
                       </div>
 
                       <h2 className="text-base font-bold text-white truncate">

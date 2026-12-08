@@ -23,6 +23,8 @@ export interface GiftData {
   paymentStatus?: PaymentStatus;
   paymentReceiptUrl?: string | null;
   paymentAmount?: string;
+  /** Optional customer Instagram @handle when claiming the 50% OFF Instagram Story promo */
+  instagramHandle?: string;
   createdAt?: string;
 }
 
