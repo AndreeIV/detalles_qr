@@ -30,6 +30,7 @@ import Link from "next/link";
 import QRCode from "qrcode";
 import { type ChangeEvent, useEffect, useRef, useState } from "react";
 import { InstagramIcon } from "@/components/BrandLogo";
+import { trackEvent } from "@/lib/analytics";
 import {
   buildWhatsappNotifyUrl,
   INSTAGRAM_PROMO,
@@ -109,6 +110,9 @@ export default function PaymentModal({
   useEffect(() => {
     if (isOpen) {
       setModalTab(initialMode);
+      if (initialMode === "pay" && canActivateNewQr) {
+        trackEvent({ eventType: "checkout_open", theme: gift.theme });
+      }
       if (instagramPromoEnabled && defaultInstagramPromo) {
         setUseInstagramPromo(true);
       } else if (!instagramPromoEnabled) {
@@ -124,7 +128,14 @@ export default function PaymentModal({
         });
       }
     }
-  }, [isOpen, initialMode, instagramPromoEnabled, defaultInstagramPromo]);
+  }, [
+    isOpen,
+    initialMode,
+    canActivateNewQr,
+    gift.theme,
+    instagramPromoEnabled,
+    defaultInstagramPromo,
+  ]);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -313,6 +324,11 @@ export default function PaymentModal({
     );
     setSavedInCloud(savedToCloud);
     setLastLocalGift(finalGift);
+    trackEvent({
+      eventType: "order_submitted",
+      theme: gift.theme,
+      label: cleanIg ? "promo_ig" : "regular",
+    });
     setIsConfirming(false);
     setConfirmedGift(finalGift);
   };
@@ -808,7 +824,17 @@ export default function PaymentModal({
                       <button
                         type="button"
                         onClick={() => {
-                          setUseInstagramPromo((prev) => !prev);
+                          setUseInstagramPromo((prev) => {
+                            const next = !prev;
+                            if (next) {
+                              trackEvent({
+                                eventType: "promo_click",
+                                theme: gift.theme,
+                                label: "checkout_toggle_on",
+                              });
+                            }
+                            return next;
+                          });
                           setInstagramError("");
                         }}
                         className="w-full flex items-center justify-between gap-2.5 text-left cursor-pointer"

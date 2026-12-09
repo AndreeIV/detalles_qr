@@ -58,6 +58,29 @@ values
   ('instagram_promo_enabled', true)
 on conflict (key) do nothing;
 
+-- Tabla de analíticas propias de Grelly (visitas, origen, clics, vistas previas y embudo en /admin)
+create table if not exists public.analytics_events (
+  id bigint generated always as identity primary key,
+  event_type text not null,
+  session_id text not null default '',
+  path text not null default '/',
+  theme text not null default '',
+  label text not null default '',
+  source text not null default 'Directo',
+  device text not null default 'mobile',
+  country text not null default '',
+  city text not null default '',
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_analytics_events_created_at
+  on public.analytics_events (created_at desc);
+
+create index if not exists idx_analytics_events_type_created
+  on public.analytics_events (event_type, created_at desc);
+
+alter table public.analytics_events enable row level security;
+
 -- 2. Activar Row Level Security (RLS) y CERRAR todo acceso público directo desde el navegador.
 -- Todas las operaciones pasan exclusivamente por las API Routes del servidor Next.js con SUPABASE_SERVICE_ROLE_KEY.
 alter table public.gifts enable row level security;

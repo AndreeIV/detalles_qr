@@ -37,6 +37,7 @@ import MusicFragmentSelector from "@/components/MusicFragmentSelector";
 import PaymentModal from "@/components/PaymentModal";
 import PhoneMockup from "@/components/PhoneMockup";
 import { ambientAudio } from "@/lib/ambientAudio";
+import { trackEvent } from "@/lib/analytics";
 import { INSTAGRAM_PROMO } from "@/lib/yapeConfig";
 import {
   CHRISTMAS_PRESET_SONGS,
@@ -192,6 +193,7 @@ export default function BuilderDashboardPage() {
 
   useEffect(() => {
     setNowTimestamp(Date.now());
+    trackEvent({ eventType: "page_view", path: "/" });
     // Silently detect city by IP on initial load if the user hasn't edited it
     detectUserCity(false).then((detected) => {
       if (detected) {
@@ -260,6 +262,7 @@ export default function BuilderDashboardPage() {
 
   const handleSelectTheme = (nextTheme: ThemeId) => {
     hasUserPickedThemeRef.current = true;
+    trackEvent({ eventType: "theme_select", theme: nextTheme });
     setTheme(nextTheme);
     const isCurrentlyChristmasPreset = CHRISTMAS_PRESET_SONGS.some(
       (song) => song.url === musicUrl,
@@ -316,6 +319,11 @@ export default function BuilderDashboardPage() {
     if (initialTheme) {
       handleSelectTheme(initialTheme);
     }
+    trackEvent({
+      eventType: "builder_start",
+      theme: initialTheme || theme,
+      label: `step_${startAtStep}`,
+    });
     ambientAudio.playWhooshSound();
     setCurrentStep(startAtStep);
     setViewMode("builder");
@@ -426,7 +434,15 @@ export default function BuilderDashboardPage() {
   const goNext = () => {
     setIsPreviewPlaying(false);
     ambientAudio.playWhooshSound();
-    setCurrentStep((prev) => Math.min(totalSteps, prev + 1));
+    setCurrentStep((prev) => {
+      const next = Math.min(totalSteps, prev + 1);
+      trackEvent({
+        eventType: "builder_step",
+        theme,
+        label: `step_${next}`,
+      });
+      return next;
+    });
   };
 
   const goPrev = () => {
@@ -470,7 +486,10 @@ export default function BuilderDashboardPage() {
             {/* Recover QR Button (Always accessible in Navbar!) */}
             <button
               type="button"
-              onClick={() => openPaymentModal("recover")}
+              onClick={() => {
+                trackEvent({ eventType: "cta_click", label: "recover_qr" });
+                openPaymentModal("recover");
+              }}
               className="inline-flex items-center justify-center gap-1.5 h-9 w-9 sm:w-auto sm:px-3 rounded-xl border bg-zinc-900/90 hover:bg-zinc-800 border-zinc-800 text-zinc-200 text-xs font-semibold transition-all cursor-pointer shrink-0 whitespace-nowrap"
               title="Recuperar un QR ya pagado"
               aria-label="Recuperar QR"
@@ -483,7 +502,13 @@ export default function BuilderDashboardPage() {
             <button
               type="button"
               onClick={() =>
-                setViewMode((prev) => (prev === "map" ? "home" : "map"))
+                setViewMode((prev) => {
+                  const next = prev === "map" ? "home" : "map";
+                  if (next === "map") {
+                    trackEvent({ eventType: "cta_click", label: "map_open" });
+                  }
+                  return next;
+                })
               }
               className={`inline-flex items-center justify-center gap-1.5 h-9 px-2.5 sm:px-3.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer shrink-0 whitespace-nowrap ${
                 viewMode === "map"
@@ -525,6 +550,9 @@ export default function BuilderDashboardPage() {
                 <Link
                   href={
                     navidadEnabled ? "/d/demo-navidad" : "/d/demo-hotwheels"
+                  }
+                  onClick={() =>
+                    trackEvent({ eventType: "cta_click", label: "nav_demo" })
                   }
                   className="hidden md:inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs font-medium text-zinc-300 transition-colors shrink-0 whitespace-nowrap"
                 >
@@ -578,9 +606,18 @@ export default function BuilderDashboardPage() {
 
                   {instagramPromoEnabled && (
                     <div className="flex justify-center lg:justify-start">
-                      <a
-                        href="#promo-instagram"
-                        className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-fuchsia-500/20 via-rose-500/20 to-amber-500/20 hover:from-fuchsia-500/30 hover:to-amber-500/30 border border-fuchsia-400/40 text-xs font-bold text-fuchsia-100 transition-all shadow-lg shadow-fuchsia-950/30"
+                      <button
+                        type="button"
+                        onClick={() => {
+                          trackEvent({
+                            eventType: "promo_click",
+                            label: "hero_pill",
+                          });
+                          document
+                            .getElementById("promo-instagram")
+                            ?.scrollIntoView({ behavior: "smooth" });
+                        }}
+                        className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-fuchsia-500/20 via-rose-500/20 to-amber-500/20 hover:from-fuchsia-500/30 hover:to-amber-500/30 border border-fuchsia-400/40 text-xs font-bold text-fuchsia-100 transition-all shadow-lg shadow-fuchsia-950/30 cursor-pointer"
                       >
                         <InstagramIcon className="w-3.5 h-3.5 text-pink-300 shrink-0" />
                         <span>
@@ -594,7 +631,7 @@ export default function BuilderDashboardPage() {
                           </span>
                         </span>
                         <ArrowRight className="w-3.5 h-3.5 text-amber-300 shrink-0" />
-                      </a>
+                      </button>
                     </div>
                   )}
 
@@ -619,7 +656,13 @@ export default function BuilderDashboardPage() {
                   <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3.5 pt-2">
                     <button
                       type="button"
-                      onClick={() => handleStartBuilding()}
+                      onClick={() => {
+                        trackEvent({
+                          eventType: "cta_click",
+                          label: "hero_create",
+                        });
+                        handleStartBuilding();
+                      }}
                       className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-8 py-4 rounded-2xl font-bold text-base bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 text-zinc-950 shadow-xl shadow-orange-500/25 hover:scale-105 active:scale-95 transition-all cursor-pointer animate-cta-hop shimmer-btn"
                     >
                       <Gift className="w-5 h-5 stroke-[2.5]" />
@@ -630,6 +673,12 @@ export default function BuilderDashboardPage() {
                     <Link
                       href={
                         navidadEnabled ? "/d/demo-navidad" : "/d/demo-hotwheels"
+                      }
+                      onClick={() =>
+                        trackEvent({
+                          eventType: "cta_click",
+                          label: "hero_demo",
+                        })
                       }
                       className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-4 rounded-2xl font-semibold text-sm bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 transition-colors"
                     >
@@ -931,7 +980,14 @@ export default function BuilderDashboardPage() {
               </button>
               <button
                 type="button"
-                onClick={() => setMobileTab("preview")}
+                onClick={() => {
+                  setMobileTab("preview");
+                  trackEvent({
+                    eventType: "preview_open",
+                    theme,
+                    label: "mobile_preview_tab",
+                  });
+                }}
                 className={`py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                   mobileTab === "preview"
                     ? "bg-zinc-100 text-zinc-950 shadow"
@@ -1748,6 +1804,11 @@ export default function BuilderDashboardPage() {
                             <button
                               type="button"
                               onClick={() => {
+                                trackEvent({
+                                  eventType: "promo_click",
+                                  theme,
+                                  label: "step5_reminder",
+                                });
                                 setWantsIgPromo(true);
                                 openPaymentModal("pay");
                               }}

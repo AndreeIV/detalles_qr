@@ -7,6 +7,7 @@ import { Suspense, useCallback, useEffect, useState } from "react";
 import AmbientBackground from "@/components/AmbientBackground";
 import BrandLogo from "@/components/BrandLogo";
 import GiftExperience from "@/components/GiftExperience";
+import { trackEvent } from "@/lib/analytics";
 import {
   CHRISTMAS_PRESET_SONGS,
   createDemoGiftForSlug,
@@ -49,8 +50,15 @@ function RecipientExperienceContent() {
   useEffect(() => {
     let isMounted = true;
     if (isDemoRoute) {
-      setGift(createDemoGiftForSlug(slug));
+      const demoGift = createDemoGiftForSlug(slug);
+      setGift(demoGift);
       setIsLoadingGift(false);
+      trackEvent({
+        eventType: "demo_view",
+        path: `/d/${slug}`,
+        theme: demoGift.theme,
+        label: slug,
+      });
       fetch("/api/settings", { cache: "no-store" })
         .then((res) => (res.ok ? res.json() : null))
         .then((data) => {
@@ -71,6 +79,14 @@ function RecipientExperienceContent() {
       if (!isMounted) return;
       setGift(cloudOrLocalGift);
       setIsLoadingGift(false);
+      if (cloudOrLocalGift && isGiftApproved(cloudOrLocalGift)) {
+        trackEvent({
+          eventType: "gift_view",
+          path: `/d/${slug}`,
+          theme: cloudOrLocalGift.theme,
+          label: slug,
+        });
+      }
     });
 
     return () => {

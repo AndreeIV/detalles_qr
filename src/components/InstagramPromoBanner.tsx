@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { InstagramIcon } from "@/components/BrandLogo";
+import { trackEvent } from "@/lib/analytics";
 import { INSTAGRAM_PROMO } from "@/lib/yapeConfig";
 
 interface InstagramPromoBannerProps {
@@ -25,6 +26,7 @@ export default function InstagramPromoBanner({
   const [copiedCaption, setCopiedCaption] = useState(false);
 
   const handleCopyHandle = async () => {
+    trackEvent({ eventType: "promo_click", label: "copy_handle" });
     try {
       await navigator.clipboard.writeText(INSTAGRAM_PROMO.handle);
       setCopiedHandle(true);
@@ -35,6 +37,7 @@ export default function InstagramPromoBanner({
   };
 
   const handleCopyCaption = async () => {
+    trackEvent({ eventType: "promo_click", label: "copy_caption" });
     try {
       await navigator.clipboard.writeText(
         INSTAGRAM_PROMO.suggestedStoryCaption,
@@ -122,6 +125,12 @@ export default function InstagramPromoBanner({
                   href={INSTAGRAM_PROMO.profileUrl}
                   target="_blank"
                   rel="noreferrer"
+                  onClick={() =>
+                    trackEvent({
+                      eventType: "promo_click",
+                      label: "open_instagram",
+                    })
+                  }
                   className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-2 rounded-xl bg-gradient-to-r from-fuchsia-600/30 to-amber-500/25 hover:from-fuchsia-600/45 hover:to-amber-500/40 border border-pink-400/40 text-xs font-bold text-white transition-all"
                 >
                   <InstagramIcon className="w-3.5 h-3.5 text-pink-300" />
@@ -219,7 +228,13 @@ export default function InstagramPromoBanner({
 
                 <button
                   type="button"
-                  onClick={onStartWithPromo}
+                  onClick={() => {
+                    trackEvent({
+                      eventType: "promo_click",
+                      label: "cta_banner",
+                    });
+                    onStartWithPromo();
+                  }}
                   className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-gradient-to-r from-fuchsia-500 via-rose-500 to-amber-400 text-zinc-950 shadow-lg shadow-fuchsia-500/20 hover:brightness-110 active:scale-[0.98] transition-all cursor-pointer shrink-0 whitespace-nowrap"
                 >
                   <span>

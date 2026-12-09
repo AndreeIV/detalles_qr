@@ -7,6 +7,7 @@ import CelebrationBurst from "@/components/CelebrationBurst";
 import GiftStorySections from "@/components/GiftStorySections";
 import ThemeCard from "@/components/ThemeCard";
 import { ambientAudio } from "@/lib/ambientAudio";
+import { trackEvent } from "@/lib/analytics";
 import {
   calculateDaysTogether,
   type GiftData,
@@ -152,6 +153,11 @@ export default function GiftExperience({
     if (parsedMusic.provider === "none") {
       playUnlockChime();
     }
+    trackEvent({
+      eventType: inMockup ? "preview_open" : "gift_unlock",
+      theme: gift.theme,
+      label: inMockup ? "mockup_unlock" : gift.slug,
+    });
     setUnlockShowerKey((k) => k + 1);
     setPlaying(true);
     setUnlocked(true);
